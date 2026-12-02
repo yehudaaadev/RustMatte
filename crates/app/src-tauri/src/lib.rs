@@ -1512,7 +1512,10 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
-    use super::{sanitize_origin, validate_feedback_url, FEEDBACK_ISSUES_URL};
+    use super::{
+        ensure_tier_acquisition_allowed, sanitize_origin, validate_feedback_url, ModelTier,
+        FEEDBACK_ISSUES_URL,
+    };
 
     #[test]
     fn sanitize_origin_strips_paths_queries_and_credentials() {

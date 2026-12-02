@@ -210,57 +210,69 @@ pub fn create_session_with_provider(
             Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::DirectML => {
-            if !gpu_feature_enabled() {
-                return Err(CoreError::InferenceSession(
+            #[cfg(feature = "gpu")]
+            {
+                #[cfg(target_os = "windows")]
+                if let Some(session) = try_directml_session(env, model_path, threads, true) {
+                    return Ok((session, ActiveExecutionProvider::DirectML));
+                }
+                #[cfg(not(target_os = "windows"))]
+                eprintln!("Warning: DirectML is only supported on Windows; falling back to CPU.");
+
+                let session = create_cpu_session(env, model_path, threads)?;
+                Ok((session, ActiveExecutionProvider::Cpu))
+            }
+            #[cfg(not(feature = "gpu"))]
+            {
+                Err(CoreError::InferenceSession(
                     "DirectML requested but this build was compiled without GPU support. \
                      Rebuild with --features gpu or use --device cpu."
                         .to_string(),
-                ));
+                ))
             }
-            #[cfg(all(feature = "gpu", target_os = "windows"))]
-            if let Some(session) = try_directml_session(env, model_path, threads, true) {
-                return Ok((session, ActiveExecutionProvider::DirectML));
-            }
-            #[cfg(not(all(feature = "gpu", target_os = "windows")))]
-            eprintln!("Warning: DirectML is only supported on Windows; falling back to CPU.");
-
-            let session = create_cpu_session(env, model_path, threads)?;
-            Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::CoreML => {
-            if !gpu_feature_enabled() {
-                return Err(CoreError::InferenceSession(
+            #[cfg(feature = "gpu")]
+            {
+                #[cfg(target_os = "macos")]
+                if let Some(session) = try_coreml_session(env, model_path, true) {
+                    return Ok((session, ActiveExecutionProvider::CoreML));
+                }
+                #[cfg(not(target_os = "macos"))]
+                eprintln!("Warning: CoreML is only supported on macOS; falling back to CPU.");
+
+                let session = create_cpu_session(env, model_path, threads)?;
+                Ok((session, ActiveExecutionProvider::Cpu))
+            }
+            #[cfg(not(feature = "gpu"))]
+            {
+                Err(CoreError::InferenceSession(
                     "CoreML requested but this build was compiled without GPU support. \
                      Rebuild with --features gpu or use --device cpu."
                         .to_string(),
-                ));
+                ))
             }
-            #[cfg(all(feature = "gpu", target_os = "macos"))]
-            if let Some(session) = try_coreml_session(env, model_path, true) {
-                return Ok((session, ActiveExecutionProvider::CoreML));
-            }
-            #[cfg(not(all(feature = "gpu", target_os = "macos")))]
-            eprintln!("Warning: CoreML is only supported on macOS; falling back to CPU.");
-
-            let session = create_cpu_session(env, model_path, threads)?;
-            Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::Auto => {
-            if !gpu_feature_enabled() {
-                let session = create_cpu_session(env, model_path, threads)?;
-                return Ok((session, ActiveExecutionProvider::Cpu));
-            }
-            #[cfg(all(feature = "gpu", target_os = "windows"))]
-            if let Some(session) = try_directml_session(env, model_path, threads, false) {
-                return Ok((session, ActiveExecutionProvider::DirectML));
-            }
-            #[cfg(all(feature = "gpu", target_os = "macos"))]
-            if let Some(session) = try_coreml_session(env, model_path, false) {
-                return Ok((session, ActiveExecutionProvider::CoreML));
-            }
+            #[cfg(feature = "gpu")]
+            {
+                #[cfg(target_os = "windows")]
+                if let Some(session) = try_directml_session(env, model_path, threads, false) {
+                    return Ok((session, ActiveExecutionProvider::DirectML));
+                }
+                #[cfg(target_os = "macos")]
+                if let Some(session) = try_coreml_session(env, model_path, false) {
+                    return Ok((session, ActiveExecutionProvider::CoreML));
+                }
 
-            let session = create_cpu_session(env, model_path, threads)?;
-            Ok((session, ActiveExecutionProvider::Cpu))
+                let session = create_cpu_session(env, model_path, threads)?;
+                Ok((session, ActiveExecutionProvider::Cpu))
+            }
+            #[cfg(not(feature = "gpu"))]
+            {
+                let session = create_cpu_session(env, model_path, threads)?;
+                Ok((session, ActiveExecutionProvider::Cpu))
+            }
         }
     }
 }
