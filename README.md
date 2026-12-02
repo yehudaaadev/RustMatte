@@ -6,7 +6,7 @@ Offline, privacy-first AI background remover for desktop and CLI, built with a R
 
 ## Status
 
-- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows, experimental macOS/Linux) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is tested locally; macOS and Linux builds are CI-verified and experimental.
+- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is the primary supported platform; macOS/Linux builds are paused in CI while v1.1 Windows stabilizes (re-enable in `.github/workflows/ci.yml`).
 - 🚧 **In development on `main`: `v1.1.0` — not released.** A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published for it**, so `v1.1.0` is not downloadable and is not a supported release. Code on `main` adds Camera RAW/HEIC decoding, DirectML/CoreML execution providers, and a third **Maximum** tier that is **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).
 
 Everything below marked **v1.1.0 (unreleased)** describes `main`, not the `v1.0.0` release.

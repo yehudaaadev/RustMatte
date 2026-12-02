@@ -16,7 +16,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        # Windows-first: macOS/Linux CI re-enabled once v1.1 Windows stabilizes.
+        os: [windows-latest]
 
     steps:
       - name: Checkout repository
