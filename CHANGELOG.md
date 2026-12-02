@@ -7,12 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.1.0] - 2026-11-27
+### v1.1.0 (in development on `main` — not released)
 
-### Added
-- **Camera RAW Embedded Preview & Apple HEIC/HEIF Support**: Added internal TIFF-IFD embedded JPEG preview extraction (`crates/core/src/raw.rs`) for `.CR2`, `.NEF`, `.ARW`, and `.DNG`, plus pure-Rust HEIC/HEIF decoding via `heic-rs 0.1.5` (`crates/core/src/decode.rs`), synced across CLI, Tauri backend validation, and Svelte file dialogs/copy.
-- **GPU Acceleration (DirectML & CoreML) with CPU Fallback**: Enabled target-specific `ort` `directml` (Windows) and `coreml` (macOS) execution providers in `crates/core/src/session.rs` with automatic CPU fallback and a `device` selector (`cpu`, `auto`, `directml`, `coreml`) in Desktop Settings.
-- **Maximum Model Tier (`BEN2 Base FP32`)**: Added `ModelTier::Maximum` (`ben2_fp32.onnx`, `422,457,868` bytes, Apache-2.0 / MIT) across `crates/core` manifest/pipeline, CLI (`--tier maximum`), and Desktop Setup Wizard, Settings, and per-photo retry comparison.
+> A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published** for it. The workspace version is bumped; this section remains **Unreleased** until the gates in [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md) are closed and a release is approved. The existing tag is immutable history and must not be moved or deleted; any eventual release must use a new version number if its content differs from the tagged commit.
+
+#### Added
+- **Camera RAW Embedded Preview & Apple HEIC/HEIF Support**: Added internal TIFF-IFD embedded JPEG preview extraction (`crates/core/src/raw.rs`) for `.CR2`, `.NEF`, `.ARW`, and `.DNG`, plus pure-Rust HEIC/HEIF decoding via `heic-rs 0.1.5` (`crates/core/src/decode.rs`), synced across CLI, Tauri backend validation, and Svelte file dialogs/copy. Compiles and passes CI; **behavior on real camera files remains UNVERIFIED** pending licensed sample fixtures.
+- **GPU Acceleration (DirectML & CoreML) with CPU Fallback**: Enabled target-specific `ort` `directml` (Windows) and `coreml` (macOS) execution providers in `crates/core/src/session.rs` with automatic CPU fallback and a `device` selector (`cpu`, `auto`, `directml`, `coreml`) in Desktop Settings. DirectML was exercised locally by the owner during development; **CoreML runtime behavior remains UNVERIFIED on physical Apple hardware**.
+- **Maximum Model Tier (`BEN2 Base FP32`) — implemented but hidden**: Kept `ModelTier::Maximum` (`ben2_fp32.onnx`, `422,457,868` bytes, Apache-2.0 / MIT) in the registry and processing code, but its manifest status is **`Hidden`**. It is excluded from the setup wizard, settings model list/dropdown, CLI `models list` / `verify`, and online acquisition (download/import) until its download source is public and hash-verified and the PRD v2 §16 conditions are recorded. The early CPU/RAM figures in `PRD_V2.md` §16(d) predate the `D-032` refine code and remain UNVERIFIED; UI speed/RAM copy no longer presents them as final measurements.
+- **Hidden-tier visibility guard**: Added `visible_manifest_entries()` in `crates/core`, wired the Tauri `get_manifest_models` / recommendation / acquisition paths through it, filtered hidden tiers from the wizard and Settings UI, and added regression tests asserting that `Maximum` stays registered yet invisible.
 
 ## [1.0.0] - 2026-11-26
 
@@ -53,6 +56,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Bilingual English and Indonesian dictionaries, `system`/`light`/`dark` themes, reduced-motion support, and keyboard shortcuts (`Ctrl+O`, `Ctrl+Enter`, `Ctrl+S`, `Ctrl+Shift+S`, `ArrowUp/Down`, `Esc`).
   - Strict CSP, minimal `dialog:allow-open`/`dialog:allow-save` capabilities, and atomic JSON settings persistence (`docs/SECURITY_MODEL.md`).
 - **Packaging, CI, and Community Infrastructure**:
-  - Windows NSIS installer (`RustMatte_0.1.0_x64-setup.exe`, `9.69 MiB`) with WebView2 `embedBootstrapper`.
+  - Windows NSIS installer (`RustMatte_0.1.0_x64-setup.exe`, `9.69 MiB` measured on that pre-release build) with WebView2 `embedBootstrapper`.
   - Multi-OS release workflow (`.github/workflows/release.yml`) for Windows NSIS, macOS `aarch64` `.dmg`, Linux `.AppImage`/`.deb`, CLI archives, and consolidated `SHA256SUMS.txt`.
   - CI checks (`fmt`, `clippy -D warnings`, workspace tests, `cargo-deny`, npm license check, `node --test`, `svelte-check`, `vite build`, version parity), Dependabot, `SECURITY.md`, `CODE_OF_CONDUCT.md`, issue/PR templates, `docs/ROADMAP.md`, and `docs/RELEASING.md`.

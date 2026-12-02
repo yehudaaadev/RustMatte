@@ -4,7 +4,12 @@
 
 Offline, privacy-first AI background remover for desktop and CLI, built with a Rust core and ONNX Runtime.
 
-Status: **v1.1.0** (Windows desktop app & CLI tested locally; macOS and Linux builds are experimental and CI-verified only).
+## Status
+
+- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows, experimental macOS/Linux) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is tested locally; macOS and Linux builds are CI-verified and experimental.
+- 🚧 **In development on `main`: `v1.1.0` — not released.** A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published for it**, so `v1.1.0` is not downloadable and is not a supported release. Code on `main` adds Camera RAW/HEIC decoding, DirectML/CoreML execution providers, and a third **Maximum** tier that is **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).
+
+Everything below marked **v1.1.0 (unreleased)** describes `main`, not the `v1.0.0` release.
 
 Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 
@@ -25,23 +30,25 @@ RustMatte includes a native desktop application built with **Tauri 2** and **Sve
 - **First-Run & Offline Guarantee**: Explains the one-time model download (file name, size, source host, license) with **Download**, **Choose a file I already have** (SHA-256 verified local `.onnx` import), **Cancel**, **Retry**, and a **Never use the network** lock in Options.
 - **Transparency & Accessibility**: **About & Licenses** dialog reading shipped [MODELS.md](MODELS.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) plus **Copy diagnostic info** (zero file paths); English and Indonesian; System / Light / Dark themes; keyboard shortcuts (`Ctrl+O`, `Ctrl+Enter`, `Ctrl+S`, `Ctrl+Shift+S`, `ArrowUp/Down`, `Esc`).
 
-## Installation (Pre-Release)
+## Installation
 
 Installers are published on [GitHub Releases](https://github.com/yehudaaadev/RustMatte/releases) (no Rust or Node.js required on end-user machines). Model weights are not bundled in installers.
 
+The current released version is **`v1.0.0`** (published 2026-11-26). Asset sizes below are measured from the GitHub Release API asset metadata for that release.
+
 ### Windows (`x86_64`)
-- Download `RustMatte_<version>_x64-setup.exe` (NSIS installer, `9.69 MiB` measured for `0.1.0`).
+- Download `RustMatte_1.0.0_x64-setup.exe` (NSIS installer, `9.78 MiB` = `10,256,926` bytes measured).
 - **WebView2**: Bundles Microsoft's WebView2 bootstrapper (`embedBootstrapper`); if Edge WebView2 Runtime is missing, the installer fetches it from Microsoft during setup.
-- **SmartScreen Warning**: Because executables are unsigned (`v0.1.0`), Windows SmartScreen may show *"Windows protected your PC"*. Verify the SHA-256 checksum first, then click **More info -> Run anyway**.
+- **SmartScreen Warning**: Because executables are unsigned (`v1.0.0`), Windows SmartScreen may show *"Windows protected your PC"*. Verify the SHA-256 checksum first, then click **More info -> Run anyway**.
 
 ### macOS (`aarch64` Apple Silicon only — Experimental)
-- Download `RustMatte_<version>_aarch64.dmg`, open it, and drag **RustMatte.app** to **Applications**.
-- **Architecture Notice**: Builds currently target **Apple Silicon (`aarch64-apple-darwin`) only**. Intel (`x86_64`) Macs are not built in `v0.1.0`.
+- Download `RustMatte_1.0.0_aarch64.dmg` (`12.64 MiB` = `13,255,900` bytes measured), open it, and drag **RustMatte.app** to **Applications**.
+- **Architecture Notice**: Builds currently target **Apple Silicon (`aarch64-apple-darwin`) only**. Intel (`x86_64`) Macs are not built in `v1.0.0`.
 - **Gatekeeper Warning**: Because the app is unsigned and not notarized, macOS will block opening it (*"cannot be opened because the developer cannot be verified"*). Verify the `.dmg` checksum first, then open **System Settings -> Privacy & Security** -> **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/RustMatte.app`.
 
 ### Linux (`x86_64` — Experimental)
-- **AppImage**: Download `RustMatte_<version>_amd64.AppImage`, run `chmod +x RustMatte_*.AppImage`, and launch. Built on Ubuntu 24.04 (`glibc 2.39+` required by prebuilt ONNX Runtime static binaries); `libfuse2` (`sudo apt install libfuse2t64` or `libfuse2`) may be required for AppImage.
-- **Debian / Ubuntu (`.deb`)**: Download `RustMatte_<version>_amd64.deb` and install with `sudo apt install ./RustMatte_*.deb` (Ubuntu 24.04+ / `glibc 2.39+`).
+- **AppImage**: Download `RustMatte_1.0.0_amd64.AppImage` (`88.03 MiB` = `92,301,816` bytes measured), run `chmod +x RustMatte_*.AppImage`, and launch. Built on Ubuntu 24.04 (`glibc 2.39+` required by prebuilt ONNX Runtime static binaries); `libfuse2` (`sudo apt install libfuse2t64` or `libfuse2`) may be required for AppImage.
+- **Debian / Ubuntu (`.deb`)**: Download `RustMatte_1.0.0_amd64.deb` (`14.44 MiB` = `15,140,874` bytes measured) and install with `sudo apt install ./RustMatte_*.deb` (Ubuntu 24.04+ / `glibc 2.39+`).
 - **Required Runtime Packages**: System WebKitGTK/GTK packages (`libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libayatana-appindicator3-1`, `librsvg2-2`).
 
 ## Verify Your Download
@@ -49,7 +56,7 @@ Installers are published on [GitHub Releases](https://github.com/yehudaaadev/Rus
 Always verify downloaded installers or CLI archives against `SHA256SUMS.txt` from the release page:
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\RustMatte_0.1.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\RustMatte_1.0.0_x64-setup.exe -Algorithm SHA256
 ```
 ```bash
 # macOS
@@ -106,8 +113,8 @@ Uninstalling RustMatte removes only the application binary and never touches you
 ## FAQ
 
 - **Does RustMatte work offline?** Yes. Once the `.onnx` model file is cached or imported, RustMatte runs 100% locally. You can also turn on **"Never use the network"** in the desktop Options panel or pass `--no-download` in the CLI.
-- **Why does the first run ask to download a model?** Bundling 183 MB+ of AI weights inside every installer bloats downloads and updates. Instead, RustMatte keeps the installer small (`9.69 MiB` on Windows) and asks permission before downloading weights once from GitHub Releases (`github.com`, with `huggingface.co` fallback), verified by SHA-256.
-- **What licenses apply to the code and AI models?** The RustMatte application is licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)). Maximum tier (`BEN2 Base FP32`) weights are **Apache-2.0 / MIT**, Balanced/Quality tier (`BiRefNet_lite_512`) weights are **MIT**, and Fast tier (`U-2-Netp`) weights are **Apache-2.0**. See [MODELS.md](MODELS.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full provenance notes.
+- **Why does the first run ask to download a model?** Bundling 183 MB+ of AI weights inside every installer bloats downloads and updates. Instead, RustMatte keeps the installer small (`9.78 MiB` Windows installer, measured for `v1.0.0`) and asks permission before downloading weights once from GitHub Releases (`github.com`, with `huggingface.co` fallback), verified by SHA-256.
+- **What licenses apply to the code and AI models?** The RustMatte application is licensed under **GPL-3.0-or-later** ([LICENSE](LICENSE)). Balanced/Quality tier (`BiRefNet_lite_512`) weights are **MIT**, and Fast tier (`U-2-Netp`) weights are **Apache-2.0**. The `Maximum` tier (`BEN2 Base FP32`) exists in the code on `main` but is **hidden and not offered for download** until its source is public and hash-verified; its weights would be **Apache-2.0 / MIT**. See [MODELS.md](MODELS.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) for full provenance notes.
 - **Why isn't output always identical to paid cloud APIs?** Cloud services often run huge proprietary multi-stage models on datacenter GPUs. RustMatte runs compact open-weight models (`512x512` / `320x320` input) on local consumer CPUs/GPUs so your photos never leave your computer.
 - **Why are glass bottles or windows segmented as solid?** Dichotomous foreground-segmentation models predict a foreground object mask rather than background refraction/transmittance, so transparent glass is treated as a solid subject.
 
@@ -117,18 +124,20 @@ Verified against upstream repositories and pricing pages on **2026-11-25**:
 
 | Tool | Runtime & Install | Privacy / Offline | Licensing Model | Typical Trade-off |
 | :--- | :--- | :--- | :--- | :--- |
-| **RustMatte** | Native Rust + Tauri 2 desktop app & single CLI binary (`9.69 MiB` Windows setup) | 100% local after one-time consented model fetch or `.onnx` import | App: GPL-3.0-or-later; Weights: MIT / Apache-2.0 ([MODELS.md](MODELS.md)) | Runs on local CPU in `v0.1` release builds (`~3.1 s` Quality, `~0.33 s` Fast measured on desktop CPU); glass segmented solid |
+| **[RustMatte](https://github.com/yehudaaadev/RustMatte)** | Native Rust + Tauri 2 desktop app & single CLI binary (`9.78 MiB` Windows installer, measured for `v1.0.0`) | 100% local after one-time consented model fetch or `.onnx` import | App: GPL-3.0-or-later; Weights: MIT / Apache-2.0 ([MODELS.md](MODELS.md)) | Runs on local CPU in the `v1.0.0` release (`3,070.9 ms` Quality and `332.3 ms` Fast median total, measured on one i5-10400 desktop CPU); glass segmented solid |
 | **[rembg](https://github.com/danielgatis/rembg)** | Python CLI, library, HTTP server, or Docker container | Runs locally on your machine/server (fetches weights on first run) | MIT License ([LICENSE.txt](https://github.com/danielgatis/rembg/blob/main/LICENSE.txt)) | Requires Python environment; supports multiple models (`U^2-Net`, `ISNet`, `BiRefNet`, etc.) |
 | **[@imgly/background-removal](https://github.com/imgly/background-removal-js)** | JavaScript / WASM / WebGPU in browser or Node.js | Runs client-side in browser/Node | AGPL-3.0 ([LICENSE.md](https://github.com/imgly/background-removal-js/blob/main/packages/web/LICENSE.md)) or commercial license | Convenient for web apps; AGPL copyleft obligations or commercial licensing apply |
 | **[remove.bg](https://www.remove.bg/pricing)** | Cloud SaaS / REST API | Uploads images to third-party servers | Proprietary commercial service (free low-resolution previews; paid credits for full resolution) | Zero local hardware requirements; cloud upload and per-credit cost at full resolution |
 
 ## Honest Capabilities and Known Limitations
+
 - **Measured CPU Performance** (Windows 11 Pro, Intel Core i5-10400, 16 GB DDR4, release build; see [docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
   - **Quality Tier (`birefnet_lite_512`, 183 MB)**: `2,984.9 ms` median inference / `3,070.9 ms` median total across 12 fixtures (`~3.68 s` cold-start model load); `2,029.9 MB` peak Working Set. Preserves fine hair and intricate silhouettes.
   - **Fast Tier (`u2netp`, 4.36 MB)**: `266.9 ms` median inference / `332.3 ms` median total across 12 fixtures (`349.5 ms`–`454.6 ms` average in 100-image batch); `333.3 MB` peak Working Set. Best for people and products on clean backgrounds; may leave smears on fur or textured backgrounds.
 - **Glass Transparency**: Glass, windows, and translucent containers are segmented as solid foreground objects.
-- **Supported Formats**: JPEG, PNG, WebP, BMP, Apple HEIC/HEIF, and Camera RAW embedded JPEG previews (`.CR2`, `.NEF`, `.ARW`, `.DNG`).
-- **Execution Devices**: CPU by default, with optional GPU acceleration via DirectML (Windows) and CoreML (macOS) and automatic CPU fallback.
+- **Supported Formats (`v1.0.0` release)**: JPEG, PNG, WebP, BMP.
+- **Supported Formats (`v1.1.0` — unreleased, on `main` only)**: Apple HEIC/HEIF decoding and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG`). These code paths compile and pass CI but **have not been verified against real-world sample files**, so their behavior on real camera files is UNVERIFIED.
+- **Execution Devices**: CPU by default. DirectML (Windows) and CoreML (macOS) GPU execution providers with automatic CPU fallback are implemented on `main` (`v1.1.0`, unreleased); DirectML was exercised locally by the owner during development, CoreML runtime behavior is UNVERIFIED on physical Apple hardware.
 - **Platform Status**: Windows is tested locally; macOS (`aarch64`) and Linux builds are experimental until verified on physical hardware.
 
 ## Privacy and Network Use Statement

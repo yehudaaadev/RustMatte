@@ -27,14 +27,18 @@ Weights are downloaded on demand on first run with user consent and cached local
 - Dataset Provenance: DUTS (DUTS-TR).
 - Dataset Terms Notice: DUTS training dataset specifies non-commercial academic research use. Model code and weights were published under Apache-2.0 by the author. Subject to the same legal uncertainty noted above.
 
-## Maximum Tier: BEN2 Base FP32
+## Maximum Tier: BEN2 Base FP32 — **Hidden (not available in any release)**
+
+> **Status: `Hidden`.** This tier is implemented in the code on `main` but is **not offered for download, import, or selection** in the desktop app or the CLI. It is excluded from the setup wizard, the settings model list and dropdown, `rustmatte models list` / `verify`, and online acquisition. The tier stays hidden until the conditions in `PRD_V2.md` §16 are recorded and its download source is public and hash-verified (see [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md) → *Gate G-3*).
 
 - Model Architecture: BEN2 Base (Background Erase Network 2)
 - Export Variant: 1024x1024 FP32 ONNX
 - Upstream Author / Repository: PramaLLC (https://github.com/PramaLLC/BEN2, https://huggingface.co/PramaLLC/BEN2)
 - Export Source: Pezhgorski/BEN2-FP32-ONNX on HuggingFace (FP32 conversion of `onnx-community/BEN2-ONNX`)
-- Expected File Size: 422,457,868 bytes
-- Pinned SHA-256: `9a8145c1c7ab73fcb265cb5feaab16e0a8c1986265e1a301cf0edd95103b99c9`
+- Expected File Size: 422,457,868 bytes (matches the `usedStorage` reported by the HuggingFace repository metadata API, checked 2026-11-27)
+- Pinned SHA-256: `9a8145c1c7ab73fcb265cb5feaab16e0a8c1986265e1a301cf0edd95103b99c9` — **not yet verified against a downloaded file** (see Gate G-3)
 - Weight License: MIT (upstream BEN2 Base) / Apache-2.0 (`Pezhgorski/BEN2-FP32-ONNX`)
 - Dataset Provenance: DIS5K plus a 22K proprietary segmentation dataset.
 - Dataset Terms Notice: DIS5K specifies academic/research non-commercial terms. Upstream BEN2 Base weights are published under the MIT license. Subject to the same legal uncertainty noted above.
+- Measured Time / RAM: **UNVERIFIED.** `PRD_V2.md` §16(d) records earlier figures of roughly `14–19 s` per photo and `2.6–2.8 GB` RAM on the reference PC, taken **before** the `D-032` RGB color-guided refine code landed. §16(d) requires re-measurement with the final refine code before this tier may be presented with performance numbers.
+- Distribution Host: the `models-v1` GitHub Release carries only `birefnet_lite_512.onnx` and `u2netp.onnx`; there is **no RustMatte-hosted BEN2 asset**, so the only configured source is the third-party HuggingFace URL.
