@@ -16,12 +16,19 @@ Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 ## Overview
 RustMatte removes image backgrounds locally on your device. No accounts, no cloud uploads, no analytics, and no telemetry. Once the AI model weights are downloaded (once, with explicit confirmation) or imported from a local `.onnx` file, RustMatte works 100% offline.
 
-## Screenshots and Demo (Pending Owner Capture)
-Placeholder slots for `docs/screenshots/` (not yet captured interactively):
-- `docs/screenshots/main-dropzone.png` — Empty drop zone (`Drop photos or a folder here, or click to browse`)
-- `docs/screenshots/comparison-slider.png` — Before/after comparison slider with zoom/pan on checkerboard background and right options panel
-- `docs/screenshots/first-run-dialog.png` — One-time AI model setup dialog (`Download` / `Choose a file I already have` / `Cancel`)
-- `docs/screenshots/demo-batch.gif` — End-to-end 5–10s clip: drop photos, remove background, inspect cutout, save PNG
+## Screenshots and Demo
+
+**Live Demo:**
+
+![Demo GIF](docs/media/testrustmatte.gif)
+
+[Full video walkthrough (MP4)](docs/media/tesrustmatte.mp4)
+
+**Example Results:**
+
+| Input | Output (Quality tier) | Output (alternative) |
+|:---:|:---:|:---:|
+| ![Input](docs/media/botol.webp) | ![Output 1](docs/media/hasilbotol.png) | ![Output 2](docs/media/hasilbotol2.png) |
 
 ## Desktop Application (GUI)
 
