@@ -146,6 +146,12 @@ export function visibleManifestModels(
   return models.filter((m) => m.status !== "hidden");
 }
 
+/// Persisted tier values are sanitized here as a second line of defense: a hand-edited
+/// `settings.json` containing `"maximum"` must fall back to the default Balanced tier.
+export function sanitizeSavedTier(raw: unknown): "quality" | "fast" {
+  return raw === "fast" ? "fast" : "quality";
+}
+
 export function canCompleteWizard(
   state: WizardState,
   selectedModelCached: boolean

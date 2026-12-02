@@ -360,4 +360,22 @@ mod tests {
         assert_eq!(unknown.ram_advisory, RamAdvisory::UnknownRam);
         assert!(!unknown.ram_overridden_to_fast);
     }
+
+    #[test]
+    fn test_hidden_maximum_never_recommended_even_when_installed() {
+        // A BEN2 file present in the cache must not leak the hidden tier into the
+        // wizard recommendation: only `balanced` and `fast` can ever be returned.
+        let rec = recommend_model(
+            UsageFrequency::RegularWork,
+            PhotoSubject::AnimalsHairOrFur,
+            Some(16384),
+            &["maximum", "ben2", "ben2_fp32"],
+        );
+        assert_ne!(rec.primary_id, "maximum");
+        assert_ne!(rec.alternative_id, "maximum");
+        assert_eq!(rec.primary_id, "balanced");
+        assert_eq!(rec.alternative_id, "fast");
+        assert!(!rec.primary_installed);
+        assert!(!rec.alternative_installed);
+    }
 }

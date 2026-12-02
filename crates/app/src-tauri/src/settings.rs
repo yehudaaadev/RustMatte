@@ -62,6 +62,10 @@ impl AppSettings {
         if !matches!(self.device.as_str(), "auto" | "cpu" | "directml" | "coreml") {
             self.device = "cpu".to_string();
         }
+        if !cfg!(feature = "gpu") && matches!(self.device.as_str(), "auto" | "directml" | "coreml")
+        {
+            self.device = "cpu".to_string();
+        }
         if self.refine_level == "off" {
             self.refine_level = "none".to_string();
         }
@@ -240,13 +244,17 @@ mod tests {
     }
 
     #[test]
-    fn preserves_saved_auto_device_on_load() {
-        let (path, dir) = temp_settings_path("preserve_auto");
+    fn migrates_gpu_devices_to_cpu_when_gpu_feature_disabled() {
+        let (path, dir) = temp_settings_path("migrate_gpu");
         std::fs::create_dir_all(&dir).unwrap();
         std::fs::write(&path, br#"{"device":"auto","tier":"fast"}"#).unwrap();
 
         let loaded = load_settings_from_path(&path);
-        assert_eq!(loaded.device, "auto");
+        if cfg!(feature = "gpu") {
+            assert_eq!(loaded.device, "auto");
+        } else {
+            assert_eq!(loaded.device, "cpu");
+        }
         assert_eq!(loaded.tier, "fast");
 
         let _ = std::fs::remove_dir_all(&dir);

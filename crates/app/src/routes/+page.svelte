@@ -11,6 +11,7 @@
   import SetupWizard from "$lib/SetupWizard.svelte";
   import SettingsModal from "$lib/SettingsModal.svelte";
   import type { ManifestModelInfo, WizardModelId, WizardStep } from "$lib/wizard";
+  import { sanitizeSavedTier } from "$lib/wizard";
   import {
     formatDisplayPath,
     renderRejectedReason,
@@ -203,10 +204,7 @@
           saved.theme === "light" || saved.theme === "dark"
             ? saved.theme
             : "system";
-        selectedTier =
-          saved.tier === "fast" || saved.tier === "maximum"
-            ? saved.tier
-            : "quality";
+        selectedTier = sanitizeSavedTier(saved.tier);
         selectedDevice =
           saved.device === "auto" ||
           saved.device === "directml" ||

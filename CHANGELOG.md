@@ -7,7 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### v1.1.0 (in development on `main` — not released)
+### v1.2.0 (in development on `release-gate-fixes` — not released)
+
+> The next release is numbered **v1.2.0** (`D-039`). A `v1.1.0` git tag exists on `main` (`597730f`) but **no GitHub Release, installer, or binary has been published** for it ("tagged but never released"); the draft v1.1.0 GitHub Release must be deleted, never published. `v1.2.0` is not split into multiple releases and contains only verified features. The existing tags are immutable history and must not be moved or deleted.
+
+#### Changed (v1.2.0 — release gate fixes)
+- **GPU execution providers default OFF**: `ort/directml` (Windows) and `ort/coreml` (macOS) are now gated behind the cargo feature `gpu` (default disabled) in `crates/core`, forwarded by `rustmatte-cli` and `rustmatte-app`. Runtime migrates `auto`/`directml`/`coreml` to `cpu` when GPU support is unavailable and returns a clear error on explicit GPU selection without the feature.
+- **Release workflow CI guard (G-17)**: `.github/workflows/release.yml` now runs a `verify-ci` job that requires a successful CI run for the tagged commit before `build-release` may start.
+- **dirs path stability verified (G-13/G-19)**: `dirs 6.0.0` and `7.0.0` ship a byte-identical `src/lib.rs` and the same `dirs-sys 0.5.0`, so `data_local_dir`/`config_dir` are unchanged; `dirs = "=6.0.0"` remains pinned.
+
+### v1.1.0 (tagged on `main`, not released)
 
 > A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published** for it. The workspace version is bumped; this section remains **Unreleased** until the gates in [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md) are closed and a release is approved. The existing tag is immutable history and must not be moved or deleted; any eventual release must use a new version number if its content differs from the tagged commit.
 

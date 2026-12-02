@@ -12,8 +12,7 @@ path = "src/main.rs"
 
 [features]
 default = []
-directml = ["rustmatte-core/directml"]
-coreml = ["rustmatte-core/coreml"]
+gpu = ["rustmatte-core/gpu"]
 
 [dependencies]
 rustmatte-core = { path = "../core" }

@@ -41,8 +41,8 @@ pub use recommend::{
 };
 pub use refine::{apply_mask_with_refinement, refine_mask_guided, RefineConfig};
 pub use session::{
-    create_session, create_session_with_provider, default_thread_count, ActiveExecutionProvider,
-    ExecutionProvider,
+    create_session, create_session_with_provider, default_thread_count, gpu_feature_enabled,
+    ActiveExecutionProvider, ExecutionProvider,
 };
 pub use sysinfo::{
     check_disk_space, check_disk_space_with, detect_available_disk_bytes,

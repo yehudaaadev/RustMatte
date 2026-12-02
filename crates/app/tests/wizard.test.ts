@@ -7,6 +7,7 @@ import {
   nextWizardStep,
   prevWizardStep,
   resetWizard,
+  sanitizeSavedTier,
   selectWizardModel,
   visibleManifestModels,
   type ManifestModelInfo,
@@ -100,4 +101,13 @@ test("visibleManifestModels hides the Maximum (BEN2) tier from all UI surfaces",
   // A fully visible manifest passes through untouched.
   const noHidden = visibleManifestModels(all.map((m) => ({ ...m, status: "stable" })));
   assert.equal(noHidden.length, 3);
+});
+
+test("sanitizeSavedTier drops a hand-edited maximum tier back to quality", () => {
+  assert.equal(sanitizeSavedTier("maximum"), "quality");
+  assert.equal(sanitizeSavedTier("fast"), "fast");
+  assert.equal(sanitizeSavedTier("quality"), "quality");
+  assert.equal(sanitizeSavedTier("ben2"), "quality");
+  assert.equal(sanitizeSavedTier(undefined), "quality");
+  assert.equal(sanitizeSavedTier(42), "quality");
 });

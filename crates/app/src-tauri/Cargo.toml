@@ -13,8 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 [features]
 default = []
 custom-protocol = ["tauri/custom-protocol"]
-directml = ["rustmatte-core/directml"]
-coreml = ["rustmatte-core/coreml"]
+gpu = ["rustmatte-core/gpu"]
 
 [build-dependencies]
 tauri-build = { version = "=2.7.6", features = [] }

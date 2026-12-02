@@ -271,6 +271,13 @@ Format:
 - Reason: Enforces strict WCAG AA contrast (minimum 4.5:1 text/control contrast; tuned Light `--warning` to `#945F0F` achieving 5.02:1 / 5.38:1 and Dark `--accent-text` to `#15181D` achieving 6.29:1), eliminates CSS duplication across modal components, provides zero-clutter empty dropzone, hides technical settings behind collapsed `<details class="advanced-panel">` to keep the main window clean for non-technical users, and supports `@media (prefers-reduced-motion: reduce)` and `@media (forced-colors: active)`.
 - Alternatives considered: Using Tailwind CSS (adds build dependencies and runtime complexity; rejected per `PRD_V2.md` §8.3 / D-011), leaving duplicate styles in Svelte components (creates style drift and inconsistent radii/spacing).
 
+### D-039: v1.2.0 Release Numbering, No Split, GPU Off by Default
+- Date: 2026-12-02
+- Decision: Next feature release is `v1.2.0` (not `v1.1.1` and not below `1.1.0`). Do not split into multiple releases; `v1.2.0` contains only verified features. GPU execution providers are OFF by default in default/release builds, gated behind cargo feature `gpu`; runtime migrates `auto`/GPU device selections to `cpu` when GPU support is unavailable and returns a clear error on explicit GPU selection without the feature.
+- Status: accepted
+- Reason: Owner decisions recorded in release-gate session. `v1.1.0` tag exists but was never published; immutable tag requires a new version number for any different content. GPU-off-by-default reduces default binary/installer risk and keeps CPU as the verified baseline.
+- Alternatives considered: Publish `v1.1.0` draft (rejected: tag/content mismatch and unresolved gates), split into hotfix + feature releases (rejected by owner), keep GPU compiled in default builds (rejected by owner for release safety).
+
 ---
 
 ## Superseded Decisions

@@ -316,10 +316,15 @@ fn ensure_model_available(
     }
 }
 
+/// Tiers shown by `rustmatte models list` and `models verify`.
+/// The Maximum (BEN2) tier is `Hidden` and intentionally absent: a cached
+/// `ben2_fp32.onnx` file must never make it selectable.
+const LISTED_MODEL_TIERS: [ModelTier; 2] = [ModelTier::Quality, ModelTier::Fast];
+
 fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
     match args.action {
         ModelsAction::List => {
-            let tiers = [ModelTier::Quality, ModelTier::Fast];
+            let tiers = LISTED_MODEL_TIERS;
             let cache_dir = target_cache_dir();
             println!(
                 "{:<10} {:<18} {:<24} {:<10} {:<12} Status",
@@ -366,21 +371,13 @@ fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
             Ok(())
         }
         ModelsAction::Download { tier, yes } => {
-            // Only allow downloading visible tiers (Maximum is hidden until verified).
-            let model_tier: ModelTier = match tier {
-                CliTier::Quality => ModelTier::Quality,
-                CliTier::Fast => ModelTier::Fast,
-                CliTier::Maximum => return Err(
-                    "Cannot download the Maximum tier: it is not yet available for public release."
-                        .to_string(),
-                ),
-            };
+            let model_tier = resolve_visible_model_tier(tier)?;
             let spec = spec_for_tier(model_tier);
             ensure_model_available(spec, None, yes, false)?;
             Ok(())
         }
         ModelsAction::Delete { tier, yes } => {
-            let model_tier: ModelTier = tier.into();
+            let model_tier = resolve_visible_model_tier(tier)?;
             let entry = manifest_entry_for_tier(model_tier);
             let spec = spec_for_tier(model_tier);
             if !yes {
@@ -423,8 +420,8 @@ fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
         }
         ModelsAction::Verify { tier } => {
             let tiers: Vec<ModelTier> = match tier {
-                Some(t) => vec![t.into()],
-                None => vec![ModelTier::Quality, ModelTier::Fast],
+                Some(t) => vec![resolve_visible_model_tier(t)?],
+                None => LISTED_MODEL_TIERS.to_vec(),
             };
             let mut any_failed = false;
             for t in tiers {
@@ -543,6 +540,21 @@ fn ensure_inference_tier_allowed(tier: &CliTier, custom_path: Option<&Path>) -> 
         );
     }
     Ok(())
+}
+
+/// Maps a CLI tier to its manifest tier for the `models` management subcommands.
+///
+/// The Maximum (BEN2) tier is `Hidden` in the manifest, so it is refused here with a
+/// friendly message instead of being listed, downloaded, verified, or deleted.
+fn resolve_visible_model_tier(tier: CliTier) -> Result<ModelTier, String> {
+    match tier {
+        CliTier::Quality => Ok(ModelTier::Quality),
+        CliTier::Fast => Ok(ModelTier::Fast),
+        CliTier::Maximum => Err(
+            "The Maximum tier is hidden and not yet available for public release: it cannot be listed, downloaded, verified, or deleted until its source is public and hash-verified."
+                .to_string(),
+        ),
+    }
 }
 
 fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), String> {
@@ -937,5 +949,74 @@ mod tests {
         let result = handle_models_command(args);
         assert!(result.is_err());
         assert!(result.unwrap_err().contains("not yet available"));
+    }
+
+    #[test]
+    fn test_maximum_tier_refused_in_verify_subcommand() {
+        let args = ModelsArgs {
+            action: ModelsAction::Verify {
+                tier: Some(CliTier::Maximum),
+            },
+        };
+        let result = handle_models_command(args);
+        assert!(result.is_err());
+        let msg = result.unwrap_err();
+        assert!(msg.contains("hidden"), "unexpected message: {msg}");
+        assert!(
+            msg.contains("not yet available"),
+            "unexpected message: {msg}"
+        );
+    }
+
+    #[test]
+    fn test_maximum_tier_refused_in_delete_subcommand() {
+        let args = ModelsArgs {
+            action: ModelsAction::Delete {
+                tier: CliTier::Maximum,
+                yes: true,
+            },
+        };
+        let result = handle_models_command(args);
+        assert!(result.is_err());
+        let msg = result.unwrap_err();
+        assert!(msg.contains("hidden"), "unexpected message: {msg}");
+        assert!(
+            msg.contains("not yet available"),
+            "unexpected message: {msg}"
+        );
+    }
+
+    #[test]
+    fn test_visible_tiers_resolve_for_management_subcommands() {
+        assert_eq!(
+            resolve_visible_model_tier(CliTier::Quality).unwrap(),
+            ModelTier::Quality
+        );
+        assert_eq!(
+            resolve_visible_model_tier(CliTier::Fast).unwrap(),
+            ModelTier::Fast
+        );
+        assert!(resolve_visible_model_tier(CliTier::Maximum).is_err());
+    }
+
+    #[test]
+    fn test_listed_tiers_never_include_hidden_maximum() {
+        assert_eq!(LISTED_MODEL_TIERS, [ModelTier::Quality, ModelTier::Fast]);
+        assert!(!LISTED_MODEL_TIERS.contains(&ModelTier::Maximum));
+    }
+
+    #[test]
+    fn test_cached_ben2_file_does_not_make_maximum_selectable() {
+        // Guards depend on tier identity, not on cache contents: a BEN2 file sitting in
+        // the cache directory must still be refused in the normal inference path.
+        let guard = ensure_inference_tier_allowed(&CliTier::Maximum, None);
+        assert!(guard.is_err());
+        assert!(resolve_visible_model_tier(CliTier::Maximum).is_err());
+        // The same tier is only reachable with an explicit, user-supplied model path.
+        assert!(ensure_inference_tier_allowed(
+            &CliTier::Maximum,
+            Some(std::path::Path::new("./ben2_fp32.onnx"))
+        )
+        .is_ok());
     }
 }

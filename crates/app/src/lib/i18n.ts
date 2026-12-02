@@ -303,7 +303,7 @@ export const dictionaries: Record<Lang, Translations> = {
     themeDark: "Dark",
 
     dropTitle: "Drop photos or a folder here, or click to browse",
-    dropSubtitle: "Supports JPG, JPEG, PNG, WebP, BMP, HEIC/HEIF, and RAW (CR2, NEF, ARW, DNG)",
+    dropSubtitle: "Supports JPG, JPEG, PNG, WebP, BMP, HEIC/HEIF, and RAW (CR2, NEF, ARW, DNG). RAW export size equals the camera's embedded JPEG preview, not full sensor resolution.",
     browsePhotos: "Browse Photos",
     browseFolder: "Browse Folder",
 
@@ -613,7 +613,7 @@ export const dictionaries: Record<Lang, Translations> = {
     themeDark: "Gelap",
 
     dropTitle: "Tarik foto atau folder ke sini, atau klik untuk memilih",
-    dropSubtitle: "Mendukung JPG, JPEG, PNG, WebP, BMP, HEIC/HEIF, dan RAW (CR2, NEF, ARW, DNG)",
+    dropSubtitle: "Mendukung JPG, JPEG, PNG, WebP, BMP, HEIC/HEIF, dan RAW (CR2, NEF, ARW, DNG). Ukuran hasil RAW sama dengan pratinjau JPEG bawaan kamera, bukan resolusi penuh sensor.",
     browsePhotos: "Pilih Foto",
     browseFolder: "Pilih Folder",
 

@@ -47,3 +47,6 @@ desktop.ini
 .vscode/
 *.sublime-project
 *.sublime-workspace
+
+# Local-only test fixtures (never commit)
+tests/fixtures/local-only/

@@ -114,8 +114,14 @@ fn create_cpu_session(
     Ok(session)
 }
 
+/// Returns true when this build was compiled with GPU execution provider support.
+#[must_use]
+pub fn gpu_feature_enabled() -> bool {
+    cfg!(feature = "gpu")
+}
+
 /// Attempts to initialize a DirectML session on Windows, returning `None` on failure.
-#[cfg(target_os = "windows")]
+#[cfg(all(feature = "gpu", target_os = "windows"))]
 fn try_directml_session(
     env: &ort::environment::Environment,
     model_path: &Path,
@@ -155,7 +161,7 @@ fn try_directml_session(
 }
 
 /// Attempts to initialize a CoreML session on macOS, returning `None` on failure.
-#[cfg(target_os = "macos")]
+#[cfg(all(feature = "gpu", target_os = "macos"))]
 fn try_coreml_session(
     env: &ort::environment::Environment,
     model_path: &Path,
@@ -188,7 +194,10 @@ fn try_coreml_session(
     None
 }
 
-/// Builds an ONNX Runtime session targeting the requested execution provider with automatic CPU fallback.
+/// Builds an ONNX Runtime session targeting the requested execution provider.
+///
+/// When the `gpu` cargo feature is disabled, `auto` migrates to CPU and explicit
+/// GPU providers return a clear error.
 pub fn create_session_with_provider(
     env: &ort::environment::Environment,
     model_path: &Path,
@@ -201,33 +210,51 @@ pub fn create_session_with_provider(
             Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::DirectML => {
-            #[cfg(target_os = "windows")]
+            if !gpu_feature_enabled() {
+                return Err(CoreError::InferenceSession(
+                    "DirectML requested but this build was compiled without GPU support. \
+                     Rebuild with --features gpu or use --device cpu."
+                        .to_string(),
+                ));
+            }
+            #[cfg(all(feature = "gpu", target_os = "windows"))]
             if let Some(session) = try_directml_session(env, model_path, threads, true) {
                 return Ok((session, ActiveExecutionProvider::DirectML));
             }
-            #[cfg(not(target_os = "windows"))]
+            #[cfg(not(all(feature = "gpu", target_os = "windows")))]
             eprintln!("Warning: DirectML is only supported on Windows; falling back to CPU.");
 
             let session = create_cpu_session(env, model_path, threads)?;
             Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::CoreML => {
-            #[cfg(target_os = "macos")]
+            if !gpu_feature_enabled() {
+                return Err(CoreError::InferenceSession(
+                    "CoreML requested but this build was compiled without GPU support. \
+                     Rebuild with --features gpu or use --device cpu."
+                        .to_string(),
+                ));
+            }
+            #[cfg(all(feature = "gpu", target_os = "macos"))]
             if let Some(session) = try_coreml_session(env, model_path, true) {
                 return Ok((session, ActiveExecutionProvider::CoreML));
             }
-            #[cfg(not(target_os = "macos"))]
+            #[cfg(not(all(feature = "gpu", target_os = "macos")))]
             eprintln!("Warning: CoreML is only supported on macOS; falling back to CPU.");
 
             let session = create_cpu_session(env, model_path, threads)?;
             Ok((session, ActiveExecutionProvider::Cpu))
         }
         ExecutionProvider::Auto => {
-            #[cfg(target_os = "windows")]
+            if !gpu_feature_enabled() {
+                let session = create_cpu_session(env, model_path, threads)?;
+                return Ok((session, ActiveExecutionProvider::Cpu));
+            }
+            #[cfg(all(feature = "gpu", target_os = "windows"))]
             if let Some(session) = try_directml_session(env, model_path, threads, false) {
                 return Ok((session, ActiveExecutionProvider::DirectML));
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(all(feature = "gpu", target_os = "macos"))]
             if let Some(session) = try_coreml_session(env, model_path, false) {
                 return Ok((session, ActiveExecutionProvider::CoreML));
             }

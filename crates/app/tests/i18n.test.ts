@@ -137,4 +137,6 @@ test("supported image extensions and format copy match v1.1 Phase 1 contract", (
       );
     }
   }
+  assert.ok(dictionaries.en.dropSubtitle.includes("embedded JPEG preview"));
+  assert.ok(dictionaries.id.dropSubtitle.includes("pratinjau JPEG"));
 });

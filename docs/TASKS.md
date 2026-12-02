@@ -133,6 +133,23 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
 - [x] Apply design tokens (light/dark palette verified for WCAG AA 4.5:1 contrast, spacing, radii, system fonts, reduced motion), collapsed Advanced controls on main screen, friendly empty/error states, and consistent action placement.
   - Acceptance criterion: Quality gate passes and owner approves screenshots in both themes and both languages. Verified (automated quality gate + release startup verification; interactive screenshot review ready).
 
+## Phase 6: v1.2.0 Release Gate Fixes (`release-gate-fixes`)
+- [x] **Task 1: GPU feature gating (default OFF)** — Move `ort/directml` and `ort/coreml` behind cargo feature `gpu` (default off); forward `gpu` from `rustmatte-cli` and `rustmatte-app`; runtime migrate `auto`/GPU device selections to `cpu` and return a clear error on explicit GPU selection without the feature.
+  - Acceptance criterion: `gpu_feature_enabled()` returns false in default build; `create_session_with_provider` migrates Auto to CPU and errors for DirectML/CoreML; settings `sanitized()` migrates `auto|directml|coreml` to `cpu` when built without `gpu`. Local compile UNVERIFIED (MSVC linker missing); YAML/TOML parse-checked.
+- [x] **Task 2: Release workflow CI guard (G-17)** — Add `verify-ci` job to `.github/workflows/release.yml` that queries the CI workflow for `head_sha=$GITHUB_SHA` and fails unless `conclusion=="success"`; `build-release` depends on it.
+  - Acceptance criterion: `release.yml` parses as valid YAML; guard fails on no run / red run and passes on green run for the tagged commit.
+- [x] **Task 3: Dependabot failure analysis** — Reproduce/analyze failing PRs: `#1`/`#3`/`#9` are semver-major npm bumps blocked by `@sveltejs/kit` TypeScript peer range; `#6`/`#7`/`#8` are patch/minor, cancelled only by flaky macOS CI.
+  - Acceptance criterion: Root cause documented; `.github/dependabot.yml` proposal groups minor/patch and ignores semver-major for `tauri`, `ort`, `dirs`, `svelte`, `@sveltejs/*`, `vite`, `typescript`, while keeping security updates. Owner approval required before committing the config.
+- [x] **Task 4: dirs crate path stability** — Read local registry source of `dirs 6.0.0` vs `7.0.0`: `src/lib.rs` is byte-identical (SHA-256 `5DDA3B4B...` both), both depend on `dirs-sys 0.5.0`, `data_local_dir`/`config_dir` delegate unchanged.
+  - Acceptance criterion: Evidence recorded in `docs/V1.1_RELEASE_GATES.md` (G-13/G-19); keep `dirs = "=6.0.0"` pinned; PR #4 safe to defer without risk.
+- [ ] **Task 5: Real-file HEIC/RAW tests** — Decode iPhone `.heic` and Canon/Nikon/Sony/DNG RAW from `tests/fixtures/local-only/`, measure decode time/memory, test failure paths.
+  - Acceptance criterion: **OWNER ACTION REQUIRED** — supply real fixture files; decode behavior and measurements recorded.
+- [ ] **Task 6: Flaky test scan** — Run `cargo test --workspace -j 2` repeatedly and static-scan for fixed sleeps/hard-coded ports.
+  - Acceptance criterion: No flaky failures observed; static scan clean. Blocked locally by missing MSVC linker.
+- [ ] **Task 7: Local quality gates** — `cargo fmt`, `clippy -D warnings`, `cargo test`, `cargo deny`, npm checks.
+  - Acceptance criterion: All gates exit 0. **BLOCKED** — MSVC `link.exe` not in current terminal; load `vcvars64.bat` or use x64 Native Tools Prompt.
+- [x] **Task 8: Documentation update** — Record owner decisions (D-039 `v1.2.0` numbering, no split, GPU OFF) and gate progress in `docs/DECISIONS.md`, `docs/V1.1_RELEASE_GATES.md`, `CHANGELOG.md`, `PROJECT_STATE.md`.
+
 ## Release Readiness (`v1.0`, `PRD_V2.md` §14)
 - [ ] Resolve `TODO(owner)` / portrait fixtures in `tests/fixtures/PROVENANCE.md`, replace placeholder Tauri/Svelte brand icons, capture `docs/screenshots/` + README GIF, apply GitHub repository settings/labels/branch protection, test Windows installer offline on a clean second PC, and publish verified release.
   - Acceptance criterion: Section 14 checklist complete and owner publishes release.
@@ -141,11 +158,17 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
 
 ## Backlog (v1.1, v1.x, v2.0, v3.0)
 
-### v1.1 Scope
+### v1.1 Scope (IN DEVELOPMENT — NOT RELEASED)
 - [x] Camera RAW format support (.CR2, .NEF, .ARW, .DNG): Phase 1 embedded JPEG preview implemented (`crates/core/src/raw.rs`) and verified on sample input (Phase 2 full RAW demosaic remains backlog).
 - [x] Apple HEIC/HEIF decoding support (`heic-rs = "=0.1.5"`) implemented (`crates/core/src/decode.rs`) and verified on sample input; cross-platform CI build validation pending push/tag.
-- [x] GPU acceleration (`DirectML` on Windows, `CoreML` on macOS) with automatic CPU fallback and UI device selector (`cpu`, `auto`, `directml`, `coreml`); Windows DirectML verified on CLI release, CoreML macOS pending CI/macOS run.
-- [x] Model AI ke-3 `Maximum` (`BEN2 Base FP32`): implemented across core/manifest/CLI/UI, downloaded & verified on CPU/DirectML, quality gate (`fmt`, `clippy`, `test`, `cargo deny`) passed, and side-by-side review vs `Balanced` approved by owner.
+- [x] GPU acceleration (`DirectML` on Windows, `CoreML` on macOS) with automatic CPU fallback and UI device selector (`cpu`, `auto`, `directml`, `coreml`); now gated behind cargo feature `gpu` (default **OFF**) per `D-039`; Windows DirectML verified on CLI release, CoreML macOS pending CI/macOS run.
+- [x] Model AI ke-3 `Maximum` (`BEN2 Base FP32`): ** Hidden until verified** (hidden status in manifest, filtered from all listings, `--model-path` allowed for testing only); quality gate (`fmt`) passed, **clippy/test/deny blocked by missing MSVC linker locally**; CI #27 passes on HEAD.
+- [x] v1.1.0 release audit completed: Hidden tier visibility enforced across stack; docs honesty verified; 15 release gates documented (`docs/V1.1_RELEASE_GATES.md`).
+- [ ] **OWNER ACTION REQUIRED**: Supply real HEIC/RAW samples (`tests/fixtures/local-only/*.heic|*.CR2|*.NEF|*.ARW|*.DNG`) for decode behavior verification (Gate G-4 / Phase 6 Task 5).
+- [ ] **OWNER ACTION REQUIRED**: Confirm fixture provenance for 12 test images (15 TODO rows in `tests/fixtures/PROVENANCE.md`) (Gate G-8).
+- [ ] **OWNER ACTION REQUIRED**: Run second-PC Windows installer test with no dev tools (Gate G-9).
+- [ ] **OWNER ACTION REQUIRED**: Capture product screenshots (Gate G-10).
+- [x] **OWNER DECISION (2026-12-02)**: Next release is **v1.2.0** (`D-039`); do not publish the v1.1.0 draft; no release split; GPU OFF by default. Publish only after Phase 6 gates and owner fixtures/screenshots are resolved.
 
 ### v1.x Scope
 - [ ] Crop-to-subject export option in desktop UI.

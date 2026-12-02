@@ -1,22 +1,17 @@
 # RustMatte Project State
 
 ## Current Phase
-Release Audit (session 2026-12-02) — Hidden Maximum/BEN2 visibility gating enforced; v1.1.0 reclassified as unreleased pending release gate resolution (see `docs/V1.1_RELEASE_GATES.md`).
+Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-02). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates remain blocked by missing MSVC linker; real HEIC/RAW fixtures remain an OWNER ACTION.
 
-## Last Session Summary (2026-12-02)
-- Reclassified v1.1.0 status: the git tag `597730f` exists on `main` but **no GitHub Release has been published** for it. `PROJECT_STATE.md`, `README.md`, and `CHANGELOG.md` previously asserted v1.1.0 as released/ready; corrected to match the actual GitHub Releases API (only `v1.0.0` and `v0.1.0-rc1` carry published releases).
-- Enforced Maximum (BEN2) `Hidden` visibility gate throughout the full stack:
-  - `crates/core/src/manifest.rs`: manifest entry already has `status: ModelStatusKind::Hidden`; added `visible_manifest_entries()` function.
-  - `crates/core/src/lib.rs`: re-exported `visible_manifest_entries`.
-  - `crates/app/src-tauri/src/lib.rs`: `get_manifest_models`, `recommend_setup_model`, `download_model`, `import_model_file` now use `visible_manifest_entries` or `ensure_tier_acquisition_allowed`; added `ensure_tier_acquisition_allowed()` guard; import of `visible_manifest_entries` added.
-  - `crates/app/src-tauri/src/settings.rs`: `sanitized()` tier validation accepts only `"quality" | "fast"`; `"maximum"` falls back to `"quality"`.
-  - `crates/app/src/lib/wizard.ts`: `visibleManifestModels()` helper exported; `SetupWizard.svelte` and `SettingsModal.svelte` both filter to visible models only; `orderedCardIds` guards against hidden IDs.
-  - `crates/app/src/lib/i18n.ts`: Maximum speed/RAM strings replaced with "not yet re-measured with final refine code" (EN + ID).
-- Corrected misleading BEN2 measured benchmarks comment in manifest to note measurements predate D-032 refine and are UNVERIFIED pending re-measurement.
-- Corrected Tauri `get_models_status` Maximum caveat from numeric claim to "source unpublished and unverified".
-- Updated `README.md` installer sizes to measured values from GitHub Release API (v1.0.0 assets).
-- Created `docs/V1.1_RELEASE_GATES.md` listing every gate with factual evidence, blockers, and required owner actions.
-- Frontend tests: `npm test` 11/11 pass; `svelte-check` 0 errors/0 warnings.
+## Last Session Summary (2026-12-02 — release-gate-fixes)
+- **Owner decisions (`D-039`)**: next release is **v1.2.0**; no release split; GPU OFF by default in default/release builds; do not publish the v1.1.0 draft.
+- **Task 1 GPU gating**: moved `ort/directml`+`ort/coreml` behind cargo feature `gpu` (default off) in `crates/core/Cargo.toml`; forwarded `gpu` in `crates/cli/Cargo.toml` and `crates/app/src-tauri/Cargo.toml`; `crates/core/src/session.rs` adds `gpu_feature_enabled()` and migrates `Auto`→CPU / errors on explicit GPU when feature off; `crates/app/src-tauri/src/settings.rs` migrates `auto|directml|coreml`→`cpu`.
+- **Task 2 release guard (G-17)**: added `verify-ci` job to `.github/workflows/release.yml` requiring a successful CI run for the tagged SHA; `build-release` now `needs: verify-ci`.
+- **Task 4 dirs stability**: compared `dirs 6.0.0` vs `7.0.0` in the local cargo registry — `src/lib.rs` byte-identical (SHA-256 `5DDA3B4B15ECE83C279896C3EAADBF612F892E86A98FF5241E924D2B00B91824`), both use `dirs-sys 0.5.0`; `data_local_dir`/`config_dir` unchanged; keep `=6.0.0` pinned (G-13/G-19 evidence recorded).
+- **Task 3 Dependabot**: root cause = `@sveltejs/kit` TypeScript peer range blocks semver-major npm bumps (#1/#3/#9); patch/minor PRs (#6/#7/#8) cancelled only by flaky macOS CI. `dependabot.yml` grouping/ignore proposal recorded (owner approval required before commit).
+- **Docs**: `docs/DECISIONS.md` (+D-039), `docs/TASKS.md` (Phase 6), `docs/V1.1_RELEASE_GATES.md`, `CHANGELOG.md`, `PROJECT_STATE.md`.
+- **Blocked**: local `cargo build/test/clippy/deny` (MSVC `link.exe` absent); real HEIC/RAW fixtures (owner).
+- Prior session (same day): Hidden Maximum/BEN2 visibility gating enforced across core/CLI/Tauri/TS; `npm test` 11/11; `svelte-check` 0/0.
 
 ## Done
 - **v1.0.0 Officially Released** (2026-11-26, tag `3bafc9d`):
@@ -45,10 +40,11 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
 - G-10: Product screenshots not captured.
 
 ## Next Step
-1. Owner: review `docs/V1.1_RELEASE_GATES.md` and confirm which gates can be closed.
-2. For G-3: download the BEN2 file locally and verify SHA-256 matches the pinned value; either host it on `models-v2` release or confirm the HuggingFace URL is publicly accessible without auth.
-3. For G-4: provide public-domain HEIC and RAW sample files for `tests/fixtures/local-only/`.
-4. Parent session: run `cargo build --workspace`, `cargo clippy`, `cargo test` to validate the Rust visibility changes from this session.
+1. Run local Rust quality gates from an x64 Native Tools / `vcvars64.bat` shell: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace -j 2`, `cargo deny check licenses advisories`, plus `npm run check`, `npm test`, `npm run build` in `crates/app`.
+2. For G-4 / Phase 6 Task 5: owner provides public-domain HEIC and RAW sample files in `tests/fixtures/local-only/`.
+3. For G-3: verify BEN2 SHA-256 against a downloaded file and host on `models-v2` or confirm unauthenticated HuggingFace access.
+4. Owner: delete the draft v1.1.0 GitHub Release (never publish); approve merging Dependabot #6/#7/#8; decide on `dependabot.yml` proposal.
+5. Do not push/tag/publish without owner approval; branch `release-gate-fixes` is local-only.
 
 ## Last Updated
 2026-12-02

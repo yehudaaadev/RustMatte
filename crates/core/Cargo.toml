@@ -8,8 +8,7 @@ rust-version.workspace = true
 
 [features]
 default = []
-directml = ["ort/directml"]
-coreml = ["ort/coreml"]
+gpu = ["ort/directml", "ort/coreml"]
 
 [dependencies]
 ort = { version = "=2.0.0-rc.15", features = ["download-binaries", "copy-dylibs", "ndarray"] }
@@ -23,12 +22,6 @@ dirs = "=6.0.0"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
 sysinfo = { version = "=0.40.4", default-features = false, features = ["system", "disk"] }
-
-[target.'cfg(target_os = "windows")'.dependencies]
-ort = { version = "=2.0.0-rc.15", features = ["directml"] }
-
-[target.'cfg(target_os = "macos")'.dependencies]
-ort = { version = "=2.0.0-rc.15", features = ["coreml"] }
 
 [dev-dependencies]
 anyhow = "1.0.105"
