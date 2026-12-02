@@ -1,7 +1,7 @@
 # RustMatte Project State
 
 ## Current Phase
-Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-02). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates remain blocked by missing MSVC linker; real HEIC/RAW fixtures remain an OWNER ACTION.
+Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-02). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates remain blocked by missing MSVC linker. **HEIC/RAW fixtures are now present locally** in `tests/fixtures/local-only/`; decode verification is the next task.
 
 ## Last Session Summary (2026-12-02 — release-gate-fixes)
 - **Owner decisions (`D-039`)**: next release is **v1.2.0**; no release split; GPU OFF by default in default/release builds; do not publish the v1.1.0 draft.
@@ -33,7 +33,7 @@ Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 
 ## Blocking Gates Before v1.1.0 Release
 See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
 - G-3: BEN2 source URL unauthenticated access unverified; SHA-256 not cross-checked; no first-party hosted asset.
-- G-4: No licensed real HEIC/RAW sample files; decode behavior unmeasured.
+- G-4: Licensed HEIC/RAW fixtures downloaded locally (`tests/fixtures/local-only/`); decode behavior still unmeasured, pending next session.
 - G-5: CoreML runtime untested on physical Apple hardware.
 - G-8: Fixture provenance attribution incomplete (15 TODO rows).
 - G-9: Second-PC Windows installer test not performed.
@@ -41,10 +41,18 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
 
 ## Next Step
 1. Run local Rust quality gates from an x64 Native Tools / `vcvars64.bat` shell: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace -j 2`, `cargo deny check licenses advisories`, plus `npm run check`, `npm test`, `npm run build` in `crates/app`.
-2. For G-4 / Phase 6 Task 5: owner provides public-domain HEIC and RAW sample files in `tests/fixtures/local-only/`.
+2. For G-4 / Phase 6 Task 5: fixtures are already saved in `tests/fixtures/local-only/` (6 HEIC from `heic-rs`, MIT/Apache; CR2/NEF/ARW/DNG from `raw.pixls.us`, CC0). Run decode/measurement tests; sources and SHA-256 are in `SOURCES.local.md`.
 3. For G-3: verify BEN2 SHA-256 against a downloaded file and host on `models-v2` or confirm unauthenticated HuggingFace access.
 4. Owner: delete the draft v1.1.0 GitHub Release (never publish); approve merging Dependabot #6/#7/#8; decide on `dependabot.yml` proposal.
 5. Do not push/tag/publish without owner approval; branch `release-gate-fixes` is local-only.
+
+## Next Session Handoff
+- Trigger word: **"lanjut"**.
+- Scope: Phase 6 Task 5 / Gate G-4 — run HEIC/RAW decode tests, record results, update docs.
+- Test file already written: `crates/core/tests/fixture_decode_tests.rs` (4 tests: HEIC decode, RAW decode, HEIC truncation, RAW truncation; skips gracefully if fixtures absent).
+- Fixtures already in `tests/fixtures/local-only/` (6 HEIC MIT/Apache, 4 RAW CC0); SHA-256 + URLs in `SOURCES.local.md`.
+- Linker blocker: MSVC absent, MinGW 6.3 fails `dlltool` on `windows-sys`. MinGW 14.2.0 (posix/seh/ucrt) downloaded to `C:\Users\Admin\AppData\Local\Temp\mingw_new\extracted\mingw64\` — try `$env:PATH = "C:\Users\Admin\AppData\Local\Temp\mingw_new\extracted\mingw64\bin;$env:PATH"; $env:DOCS_RS="1"; $env:RUSTFLAGS="-C linker=x86_64-w64-mingw32-gcc"; rustup run 1.98.1-x86_64-pc-windows-gnu cargo test -p rustmatte-core --test fixture_decode_tests -- --nocapture`. If that still fails, install MSVC Build Tools (winget: Microsoft.VisualStudio.2022.BuildTools) or run from x64 Native Tools prompt.
+- After tests pass: update `docs/TASKS.md` Task 5 checkbox + `docs/V1.1_RELEASE_GATES.md` G-4 with measured values, commit, push to `main`.
 
 ## Last Updated
 2026-12-02
