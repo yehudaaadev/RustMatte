@@ -18,6 +18,7 @@
     type WizardModelId,
     type WizardState,
     type WizardStep,
+    visibleManifestModels,
   } from "$lib/wizard";
 
   interface Props {
@@ -82,8 +83,12 @@
     }
   });
 
+  // A `hidden` manifest entry must never be offered, previewed, or downloadable
+  // from the wizard: filter it out before any lookup or card rendering.
+  let visibleModels = $derived(visibleManifestModels(manifestModels));
+
   let selectedModel = $derived(
-    manifestModels.find((m) => m.id === wState.selectedModelId) ?? null
+    visibleModels.find((m) => m.id === wState.selectedModelId) ?? null
   );
   let selectedModelCached = $derived(selectedModel?.cached ?? false);
   let canAdvance = $derived(canAdvanceWizard(wState, selectedModelCached));
@@ -96,12 +101,15 @@
 
   let orderedCardIds = $derived.by((): WizardModelId[] => {
     if (recResponse) {
+      // Guard: never surface a card for a tier that is hidden in the manifest.
       return [
         recResponse.recommendation.primary_id,
         recResponse.recommendation.alternative_id,
-      ];
+      ].filter((id) => visibleModels.some((m) => m.id === id));
     }
-    return ["balanced", "fast"];
+    return visibleModels
+      .map((m) => m.id)
+      .filter((id): id is WizardModelId => id === "balanced" || id === "fast");
   });
 
   function formatMb(bytes: number): string {
@@ -337,7 +345,7 @@
 
         <div class="wizard-cards">
           {#each orderedCardIds as modelId, idx}
-            {@const m = manifestModels.find((item) => item.id === modelId)}
+            {@const m = visibleModels.find((item) => item.id === modelId)}
             {#if m}
               {@const isRecommended = recResponse ? recResponse.recommendation.primary_id === m.id : idx === 0}
               {@const isSelected = wState.selectedModelId === m.id}

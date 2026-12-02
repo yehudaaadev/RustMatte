@@ -37,6 +37,7 @@ export interface ManifestModelInfo {
   id: WizardModelId;
   tier: "quality" | "fast" | "maximum";
   engine: string;
+  status: string;
   filename: string;
   size_bytes: number;
   expected_size_mb: number;
@@ -136,6 +137,13 @@ export function prevWizardStep(state: WizardState): WizardState {
 
 export function resetWizard(): WizardState {
   return createInitialWizardState();
+}
+
+/// Filters out `hidden` manifest entries so no UI path shows a hidden tier.
+export function visibleManifestModels(
+  models: ManifestModelInfo[]
+): ManifestModelInfo[] {
+  return models.filter((m) => m.status !== "hidden");
 }
 
 export function canCompleteWizard(

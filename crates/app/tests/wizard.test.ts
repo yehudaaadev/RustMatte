@@ -8,6 +8,8 @@ import {
   prevWizardStep,
   resetWizard,
   selectWizardModel,
+  visibleManifestModels,
+  type ManifestModelInfo,
 } from "../src/lib/wizard.ts";
 
 test("wizard state machine enforces mandatory answers and verified model before completion", () => {
@@ -76,4 +78,26 @@ test("wizard Back and mid-way reset behave cleanly", () => {
   assert.equal(closed.usage, null);
   assert.equal(closed.photoType, null);
   assert.equal(closed.selectedModelId, null);
+});
+
+test("visibleManifestModels hides the Maximum (BEN2) tier from all UI surfaces", () => {
+  const mk = (id: "balanced" | "fast" | "maximum", status: string) =>
+    ({ id, tier: id === "balanced" ? "quality" : id, status } as unknown as ManifestModelInfo);
+  const all = [
+    mk("balanced", "stable"),
+    mk("fast", "stable"),
+    mk("maximum", "hidden"),
+  ];
+
+  const visible = visibleManifestModels(all);
+  assert.equal(visible.length, 2);
+  assert.ok(visible.every((m) => m.status !== "hidden"));
+  assert.deepEqual(
+    visible.map((m) => m.id),
+    ["balanced", "fast"]
+  );
+
+  // A fully visible manifest passes through untouched.
+  const noHidden = visibleManifestModels(all.map((m) => ({ ...m, status: "stable" })));
+  assert.equal(noHidden.length, 3);
 });

@@ -2,7 +2,7 @@
   import { invoke } from "@tauri-apps/api/core";
   import type { FriendlyError } from "$lib/errors";
   import type { Lang, Translations } from "$lib/i18n";
-  import type { ManifestModelInfo, WizardModelId } from "$lib/wizard";
+  import { visibleManifestModels, type ManifestModelInfo, type WizardModelId } from "$lib/wizard";
 
   type ThemeMode = "system" | "light" | "dark";
   type RefineLevel = "none" | "light" | "standard";
@@ -97,6 +97,10 @@
   function formatMb(bytes: number): string {
     return (bytes / (1024 * 1024)).toFixed(1);
   }
+
+  // Hidden manifest tiers (currently Maximum/BEN2) must not appear in any
+  // settings surface: not in the active-model dropdown, not in the model list.
+  let visibleModels = $derived(visibleManifestModels(manifestModels));
 
   function modelTitle(m: ManifestModelInfo): string {
     return m.id === "fast" ? t.cardFastTitle : m.id === "maximum" ? t.cardMaximumTitle : t.cardBalancedTitle;
@@ -230,12 +234,11 @@
             >
               <option value="quality">{t.cardBalancedTitle}</option>
               <option value="fast">{t.cardFastTitle}</option>
-              <option value="maximum">{t.cardMaximumTitle}</option>
             </select>
           </div>
 
           <div class="model-list">
-            {#each manifestModels as m (m.id)}
+            {#each visibleModels as m (m.id)}
               <div class="model-row">
                 <div class="model-row-info">
                   <div class="model-row-title">
