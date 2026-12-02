@@ -23,6 +23,16 @@ pub enum ModelStatusKind {
     Hidden,
 }
 
+impl std::fmt::Display for ModelStatusKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Stable => write!(f, "stable"),
+            Self::Experimental => write!(f, "experimental"),
+            Self::Hidden => write!(f, "hidden"),
+        }
+    }
+}
+
 /// Output tensor activation / normalization mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -224,7 +234,7 @@ pub static MANIFEST_MAXIMUM: ModelManifestEntry = ModelManifestEntry {
     data_note: "dis5k-plus-proprietary-22k",
     source_description:
         "BEN2 Base FP32 ONNX conversion from HuggingFace (Pezhgorski/BEN2-FP32-ONNX; upstream PramaLLC/BEN2)",
-    status: ModelStatusKind::Stable,
+    status: ModelStatusKind::Hidden,
     input: ModelInputSpec {
         size: 1024,
         mean: [0.485, 0.456, 0.406],
@@ -234,6 +244,9 @@ pub static MANIFEST_MAXIMUM: ModelManifestEntry = ModelManifestEntry {
         activation: ActivationKind::MinMax,
     },
     measured: MeasuredSpec {
+        // Provenance: these figures are carried over from reference notes and have not
+        // been re-validated against the final refinement pipeline. Hash and download-source
+        // linkage also remain UNVERIFIED. Keep this tier `Hidden` until governance signs off.
         hardware: "i5-10400, 6C/12T, 16 GB",
         seconds_per_photo: 14.0,
         peak_ram_mb: 2760,
@@ -250,9 +263,27 @@ static ALL_MANIFEST_ENTRIES: [&ModelManifestEntry; 3] =
     [&MANIFEST_BALANCED, &MANIFEST_FAST, &MANIFEST_MAXIMUM];
 
 /// Returns all registered model manifest entries in stable presentation order.
+///
+/// Includes `Hidden` entries: this is the full registry, used for internal lookups
+/// (`find_manifest_entry`, `spec_for_tier`) and manifest validation. User-facing
+/// listings must use [`visible_manifest_entries`] instead.
 #[must_use]
 pub fn manifest_entries() -> &'static [&'static ModelManifestEntry] {
     &ALL_MANIFEST_ENTRIES
+}
+
+/// Returns only the manifest entries that may be shown to users.
+///
+/// A `Hidden` entry stays in the registry (its code path and pinned hash remain
+/// intact) but never appears in the setup wizard, the settings model list, the
+/// CLI `models` listing, or the recommendation engine.
+#[must_use]
+pub fn visible_manifest_entries() -> Vec<&'static ModelManifestEntry> {
+    ALL_MANIFEST_ENTRIES
+        .iter()
+        .copied()
+        .filter(|entry| !matches!(entry.status, ModelStatusKind::Hidden))
+        .collect()
 }
 
 /// Looks up a manifest entry by tier.
@@ -372,6 +403,41 @@ mod tests {
         );
         assert_eq!(find_manifest_entry("u2netp").map(|e| e.id), Some("fast"));
         assert!(find_manifest_entry("unknown_model").is_none());
+    }
+
+    #[test]
+    fn test_visible_manifest_entries_exclude_hidden_tier() {
+        let all = manifest_entries();
+        let visible = visible_manifest_entries();
+        assert_eq!(all.len(), 3);
+        assert_eq!(visible.len(), 2);
+        assert!(visible.iter().all(|e| e.id != MODEL_ID_MAXIMUM_STR));
+        assert!(visible.iter().any(|e| e.id == MODEL_ID_BALANCED_STR));
+        assert!(visible.iter().any(|e| e.id == MODEL_ID_FAST_STR));
+    }
+
+    #[test]
+    fn test_maximum_tier_is_hidden_until_verified() {
+        // Owner decision: the Maximum (BEN2) tier must stay hidden until governance signs
+        // off on its download source, hash verification, and §16 benchmark conditions.
+        assert_eq!(
+            MANIFEST_MAXIMUM.status,
+            ModelStatusKind::Hidden,
+            "Maximum tier must remain hidden until its source is public and verified"
+        );
+        // The code path stays intact: the entry is still registered and resolvable.
+        assert_eq!(
+            find_manifest_entry("maximum").map(|e| e.engine),
+            Some("ben2_fp32")
+        );
+        assert_eq!(manifest_entry_for_tier(ModelTier::Maximum).id, "maximum");
+    }
+
+    #[test]
+    fn test_status_kind_display_round_trips() {
+        assert_eq!(format!("{}", ModelStatusKind::Stable), "stable");
+        assert_eq!(format!("{}", ModelStatusKind::Experimental), "experimental");
+        assert_eq!(format!("{}", ModelStatusKind::Hidden), "hidden");
     }
 
     #[test]

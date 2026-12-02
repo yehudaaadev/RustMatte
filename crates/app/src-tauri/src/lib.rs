@@ -29,8 +29,8 @@ use rustmatte_core::model::{
 use rustmatte_core::pipeline::downscale_if_needed;
 use rustmatte_core::{
     check_disk_space, delete_cached_model, delete_partial_download, detect_available_memory_mb,
-    detect_memory_info, download_model_with_options, extract_source_host, manifest_entries,
-    partial_download_info, recommend_model, DiskSpaceCheck, DownloadOptions, ExecutionProvider,
+    detect_memory_info, download_model_with_options, extract_source_host, partial_download_info,
+    recommend_model, visible_manifest_entries, DiskSpaceCheck, DownloadOptions, ExecutionProvider,
     ModelRecommendation, ModelTier, PhotoSubject, UsageFrequency, Warning,
 };
 
@@ -78,6 +78,7 @@ pub struct ManifestModelInfo {
     pub id: String,
     pub tier: String,
     pub engine: String,
+    pub status: String,
     pub filename: String,
     pub size_bytes: u64,
     pub expected_size_mb: f64,
@@ -239,6 +240,25 @@ fn parse_tier(tier_str: &str) -> ModelTier {
     }
 }
 
+/// Rejects acquisition of any manifest tier that is currently `Hidden`.
+///
+/// The Maximum (BEN2) entry keeps its pinned hash, URL, and processing code path,
+/// but it must not be downloadable or importable until its source is public,
+/// hash-verified, and the PRD v2 §16 conditions are recorded.
+fn ensure_tier_acquisition_allowed(tier: ModelTier) -> Result<(), String> {
+    if visible_manifest_entries()
+        .iter()
+        .any(|entry| entry.tier == tier)
+    {
+        Ok(())
+    } else {
+        Err(
+            "That model tier is not available yet: its download source is unpublished and unverified."
+                .to_string(),
+        )
+    }
+}
+
 fn parse_device(device_str: &str) -> ExecutionProvider {
     ExecutionProvider::from_str(device_str).unwrap_or(ExecutionProvider::Cpu)
 }
@@ -382,7 +402,7 @@ mod commands {
             maximum: tier_status_from_spec(
                 ModelTier::Maximum,
                 Some(
-                    "1024x1024 resolution; ~14s/photo on CPU, ~2.8 GB RAM; faster with GPU."
+                    "Not available yet: this model's download source is unpublished and unverified."
                         .to_string(),
                 ),
             ),
@@ -398,8 +418,8 @@ mod commands {
     #[tauri::command]
     pub fn get_manifest_models() -> Result<ManifestModelsResponse, String> {
         let cache_dir = default_cache_dir();
-        let models = manifest_entries()
-            .iter()
+        let models = visible_manifest_entries()
+            .into_iter()
             .map(|entry| {
                 let spec = spec_for_tier(entry.tier);
                 let model_status = check_model_status(entry.tier);
@@ -435,6 +455,7 @@ mod commands {
                         ModelTier::Maximum => "maximum".to_string(),
                     },
                     engine: entry.engine.to_string(),
+                    status: entry.status.to_string(),
                     filename: entry.file_name.to_string(),
                     size_bytes: entry.size_bytes,
                     expected_size_mb: entry.size_bytes as f64 / (1024.0 * 1024.0),
@@ -488,7 +509,7 @@ mod commands {
     ) -> SetupRecommendationResponse {
         let available_ram_mb = detect_available_memory_mb();
         let mut installed: Vec<&'static str> = Vec::new();
-        for entry in manifest_entries() {
+        for entry in visible_manifest_entries() {
             if matches!(check_model_status(entry.tier), ModelStatus::Verified { .. }) {
                 installed.push(entry.id);
             }
@@ -510,6 +531,9 @@ mod commands {
         if !consent {
             return Err("Model download requires explicit user consent".to_string());
         }
+
+        let requested_tier = parse_tier(&tier);
+        ensure_tier_acquisition_allowed(requested_tier)?;
 
         let settings_path = settings_file_path(&app)?;
         let current_settings = settings::load_settings_from_path(&settings_path);
@@ -698,6 +722,7 @@ mod commands {
     #[tauri::command]
     pub async fn import_model_file(tier: String, file_path: String) -> Result<String, String> {
         let model_tier = parse_tier(&tier);
+        ensure_tier_acquisition_allowed(model_tier)?;
         let spec = spec_for_tier(model_tier);
         let cache_dir = default_cache_dir();
 
@@ -1519,5 +1544,15 @@ mod tests {
         );
         assert!(validate_feedback_url("https://evil.example/issues/new/choose").is_err());
         assert!(validate_feedback_url("javascript:alert(1)").is_err());
+    }
+
+    #[test]
+    fn maximum_tier_acquisition_blocked_until_visible() {
+        let result = ensure_tier_acquisition_allowed(ModelTier::Maximum);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("not available yet"));
+
+        assert!(ensure_tier_acquisition_allowed(ModelTier::Quality).is_ok());
+        assert!(ensure_tier_acquisition_allowed(ModelTier::Fast).is_ok());
     }
 }

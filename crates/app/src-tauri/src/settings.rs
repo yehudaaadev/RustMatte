@@ -53,7 +53,10 @@ impl AppSettings {
         if !matches!(self.theme.as_str(), "system" | "dark" | "light") {
             self.theme = "system".to_string();
         }
-        if !matches!(self.tier.as_str(), "quality" | "fast" | "maximum") {
+        // The Maximum (BEN2) tier is `Hidden` in the manifest until its download
+        // source is public and hash-verified, so a persisted `maximum` preference
+        // is no longer selectable and falls back to the Balanced tier.
+        if !matches!(self.tier.as_str(), "quality" | "fast") {
             self.tier = "quality".to_string();
         }
         if !matches!(self.device.as_str(), "auto" | "cpu" | "directml" | "coreml") {
@@ -247,5 +250,29 @@ mod tests {
         assert_eq!(loaded.tier, "fast");
 
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn maximum_tier_fallback_to_quality_on_sanitize() {
+        let legacy_maximum = AppSettings {
+            tier: "maximum".to_string(),
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(legacy_maximum.tier, "quality");
+
+        let saved_quality = AppSettings {
+            tier: "quality".to_string(),
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(saved_quality.tier, "quality");
+
+        let saved_fast = AppSettings {
+            tier: "fast".to_string(),
+            ..Default::default()
+        }
+        .sanitized();
+        assert_eq!(saved_fast.tier, "fast");
     }
 }

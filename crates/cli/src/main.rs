@@ -20,7 +20,7 @@ use rustmatte_core::{
 };
 
 /// Model processing tier for CLI selection.
-#[derive(Debug, Clone, Copy, ValueEnum)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 enum CliTier {
     /// Balanced/Quality tier using BiRefNet Lite 512 (default).
     #[value(alias = "balanced")]
@@ -28,7 +28,9 @@ enum CliTier {
     /// Fast tier using U-2-Netp: best for people and products on clean backgrounds; may leave smears on fur or textured backgrounds.
     Fast,
     /// Maximum quality tier using BEN2 Base FP32 (1024x1024; slower on CPU, higher RAM).
-    #[value(alias = "ben2")]
+    /// Hidden from help until its download source is public and hash-verified; the code path
+    /// stays available for `--model-path` testing.
+    #[value(alias = "ben2", hide = true)]
     Maximum,
 }
 
@@ -317,7 +319,7 @@ fn ensure_model_available(
 fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
     match args.action {
         ModelsAction::List => {
-            let tiers = [ModelTier::Quality, ModelTier::Fast, ModelTier::Maximum];
+            let tiers = [ModelTier::Quality, ModelTier::Fast];
             let cache_dir = target_cache_dir();
             println!(
                 "{:<10} {:<18} {:<24} {:<10} {:<12} Status",
@@ -364,7 +366,15 @@ fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
             Ok(())
         }
         ModelsAction::Download { tier, yes } => {
-            let model_tier: ModelTier = tier.into();
+            // Only allow downloading visible tiers (Maximum is hidden until verified).
+            let model_tier: ModelTier = match tier {
+                CliTier::Quality => ModelTier::Quality,
+                CliTier::Fast => ModelTier::Fast,
+                CliTier::Maximum => return Err(
+                    "Cannot download the Maximum tier: it is not yet available for public release."
+                        .to_string(),
+                ),
+            };
             let spec = spec_for_tier(model_tier);
             ensure_model_available(spec, None, yes, false)?;
             Ok(())
@@ -414,7 +424,7 @@ fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
         ModelsAction::Verify { tier } => {
             let tiers: Vec<ModelTier> = match tier {
                 Some(t) => vec![t.into()],
-                None => vec![ModelTier::Quality, ModelTier::Fast, ModelTier::Maximum],
+                None => vec![ModelTier::Quality, ModelTier::Fast],
             };
             let mut any_failed = false;
             for t in tiers {
@@ -523,7 +533,21 @@ fn get_refine_config(cli: &Cli) -> RefineConfig {
     }
 }
 
+/// When `custom_path` is absent, hidden tiers like Maximum are refused in the normal
+/// inference path. A verified local file passed via `--model-path` remains allowed.
+fn ensure_inference_tier_allowed(tier: &CliTier, custom_path: Option<&Path>) -> Result<(), String> {
+    if *tier == CliTier::Maximum && custom_path.is_none() {
+        return Err(
+            "Maximum tier is hidden: pass a verified local ONNX file via '--model-path' or choose 'quality'/'fast'."
+                .to_string(),
+        );
+    }
+    Ok(())
+}
+
 fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), String> {
+    ensure_inference_tier_allowed(&cli.tier, cli.model_path.as_deref())?;
+
     if is_same_file(input_path, output_path) {
         return Err(format!(
             "Output path '{}' cannot be identical to input file.",
@@ -600,6 +624,8 @@ fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), St
 }
 
 fn run_batch(cli: &Cli, input_dir: &Path, output_dir: &Path) -> Result<ExitCode, String> {
+    ensure_inference_tier_allowed(&cli.tier, cli.model_path.as_deref())?;
+
     let (jobs, discovery_warnings) =
         batch::discover_batch_jobs(input_dir, output_dir, cli.recursive)?;
 
@@ -882,5 +908,34 @@ mod tests {
                 action: ModelsAction::Verify { tier: None }
             }))
         ));
+    }
+
+    #[test]
+    fn test_maximum_tier_blocked_in_normal_inference_path() {
+        let err = ensure_inference_tier_allowed(&CliTier::Maximum, None);
+        assert!(err.is_err());
+        assert!(err.unwrap_err().contains("hidden"));
+
+        let ok = ensure_inference_tier_allowed(&CliTier::Quality, None);
+        assert!(ok.is_ok());
+
+        let explicit_ok = ensure_inference_tier_allowed(
+            &CliTier::Maximum,
+            Some(std::path::Path::new("./custom.onnx")),
+        );
+        assert!(explicit_ok.is_ok());
+    }
+
+    #[test]
+    fn test_maximum_tier_refused_in_download_subcommand() {
+        let args = ModelsArgs {
+            action: ModelsAction::Download {
+                tier: CliTier::Maximum,
+                yes: true,
+            },
+        };
+        let result = handle_models_command(args);
+        assert!(result.is_err());
+        assert!(result.unwrap_err().contains("not yet available"));
     }
 }

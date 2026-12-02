@@ -27,7 +27,7 @@ pub use download::{
 };
 pub use error::CoreError;
 pub use manifest::{
-    find_manifest_entry, manifest_entries, manifest_entry_for_tier, validate_manifest,
+    find_manifest_entry, manifest_entry_for_tier, validate_manifest, visible_manifest_entries,
     ActivationKind, MeasuredSpec, ModelInputSpec, ModelManifestEntry, ModelSource, ModelStatusKind,
     ProfileTags, MANIFEST_BALANCED, MANIFEST_FAST,
 };
