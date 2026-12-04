@@ -40,18 +40,19 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. **v1.2.0 is Windows-first; mac
 - G-9: ✅ **OWNER-REPORTED PASS** — installer ran cleanly on a second Windows PC.
 - G-10: ⚠️ wizard step 1 captured (`docs/screenshots/wizard-step1-language.png`); remaining shots need the running Tauri app.
 - G-12/G-18: ⏭️ **DEFERRED** (owner decision) — all open Dependabot PRs deferred for v1.2.0.
-- G-15/G-16: ✅ draft `v1.1.0` deleted; draft `v1.2.0` prepared (unpublished).
+- G-15/G-16: ✅ draft `v1.1.0` deleted; **draft `v1.2.0` PUBLISHED** (full release, set Latest, `2026-12-04T05:43:02Z`).
 
 ## Next Step
-1. Owner: review draft `v1.2.0` release body + artifacts, then **Publish**.
+1. Draft `v1.2.0` release published (owner authorized); **DONE** — v1.2.0 is now **Latest**.
 2. Optional: capture remaining G-10 screenshots from the running Tauri app.
 3. Do not push tags/publish without owner approval; `release-gate-fixes` mirrors `main`.
 
 ## Next Session Handoff
 - 2026-12-04: README bumped to v1.2.0 framing (`ca04eb3`); version bumped to 1.2.0 (`1aacb91`, CI `47269939008` green); tag `v1.2.0` pushed; **draft release created** (release workflow `47270321475` green, 8 assets, notes body).
+- 2026-12-04: draft `v1.1.0` deleted (`gh release delete v1.1.0 --yes`); draft `v1.2.0` **published as full release + set Latest** (published `2026-12-04T05:43:02Z`).
 - Draft `v1.1.0` deleted (`gh release delete v1.1.0 --yes`) — never published.
 - Real bug found & fixed in `crates/core/src/raw.rs`; CI `47262437998` green.
-- Remaining: publish draft `v1.2.0` (owner review); optional G-10 screenshots. G-5 deferred (Windows-first), G-8 owner-confirmed, G-12 deferred.
+- Remaining: optional G-10 screenshots. G-5 deferred (Windows-first), G-8 owner-confirmed, G-12 deferred.
 
 ## Last Updated
 2026-12-04
