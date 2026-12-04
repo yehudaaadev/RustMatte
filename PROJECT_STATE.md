@@ -32,26 +32,26 @@ Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 
 - **Draft release `v1.2.0` created** (2026-12-04): tag `v1.2.0` (`3a68bdf`, commit `1aacb91`), release workflow `47270321475` success, 8 assets, notes body set; **unpublished**.
 
 ## Blocking Gates Before v1.2.0 Release
-See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary (as of 2026-12-04):
+See `docs/V1.1_RELEASE_GATES.md` for full detail. **v1.2.0 is Windows-first; macOS and Linux are out of scope for this release.** Summary (as of 2026-12-04):
 - G-3: BEN2 source URL accessible, SHA-256 verified locally (`9a8145c1…`); fresh download = 422,457,868 bytes ✅. Own asset not hosted — owner decision.
 - G-4: **SATISFIED** for available samples (HEIC/RAW tested); peak memory UNMEASURED; raw.rs fallback bug fixed and CI green.
-- G-5: CoreML runtime untested on physical Apple hardware; DirectML owner claim only.
-- G-8: Fixture provenance attribution incomplete (15 TODO rows) — **OWNER ACTION**.
+- G-5: ⏭️ **DEFERRED** (owner decision) — Windows-first release; CoreML/macOS out of scope. DirectML verified by owner on Windows.
+- G-8: ✅ **OWNER-CONFIRMED** (2026-12-04) — fixture rights reviewed; `TODO(owner)` placeholders to be scrubbed later.
 - G-9: ✅ **OWNER-REPORTED PASS** — installer ran cleanly on a second Windows PC.
 - G-10: ⚠️ wizard step 1 captured (`docs/screenshots/wizard-step1-language.png`); remaining shots need the running Tauri app.
+- G-12/G-18: ⏭️ **DEFERRED** (owner decision) — all open Dependabot PRs deferred for v1.2.0.
 - G-15/G-16: ✅ draft `v1.1.0` deleted; draft `v1.2.0` prepared (unpublished).
 
 ## Next Step
-1. Owner: review draft `v1.2.0` release body + artifacts, then **Publish** once G-5/G-8 are closed.
-2. G-8 owner action: review 15 fixture TODO rows, confirm rights; G-5 owner action: CoreML on macOS (G-9 done).
-3. G-12 owner action: merge Dependabot #4/#6/#7/#8, defer #1/#3/#9.
-4. Do not push tags/publish without owner approval; `release-gate-fixes` mirrors `main`.
+1. Owner: review draft `v1.2.0` release body + artifacts, then **Publish**.
+2. Optional: capture remaining G-10 screenshots from the running Tauri app.
+3. Do not push tags/publish without owner approval; `release-gate-fixes` mirrors `main`.
 
 ## Next Session Handoff
 - 2026-12-04: README bumped to v1.2.0 framing (`ca04eb3`); version bumped to 1.2.0 (`1aacb91`, CI `47269939008` green); tag `v1.2.0` pushed; **draft release created** (release workflow `47270321475` green, 8 assets, notes body).
 - Draft `v1.1.0` deleted (`gh release delete v1.1.0 --yes`) — never published.
 - Real bug found & fixed in `crates/core/src/raw.rs`; CI `47262437998` green.
-- Remaining owner actions: G-8 provenance, G-5 CoreML, G-12 Dependabot decisions, publish draft `v1.2.0` after gates close.
+- Remaining: publish draft `v1.2.0` (owner review); optional G-10 screenshots. G-5 deferred (Windows-first), G-8 owner-confirmed, G-12 deferred.
 
 ## Last Updated
 2026-12-04
