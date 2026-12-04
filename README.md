@@ -1,8 +1,8 @@
 # RustMatte
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/yehudaaadev/RustMatte/main/assets/rust-logo.svg" width="48" alt="Rust logo" />
-  <img src="crates/app/src-tauri/icons/Square150x150Logo.png" width="48" alt="RustMatte logo" />
+  <img src="assets/ferris.svg" height="52" alt="Ferris the crab (Rust mascot)" />
+  <img src="crates/app/src-tauri/icons/Square150x150Logo.png" height="52" alt="RustMatte logo" />
 </p>
 
 [![CI](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml/badge.svg)](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml)
@@ -11,22 +11,22 @@
 
 ---
 
-## 📦 v1.2.0 (Latest) — Released 2026‑12‑04
+## <img src="assets/icons/release.svg" width="22" alt="" /> v1.2.0 (Latest) — Released 2026-12-04
 
 **Windows-first release** — macOS/Linux artifacts are experimental/best-effort and out of scope for this release.
 
-- ✅ **Released** `v1.2.0` (published 2026‑12‑04, GitHub **Latest**)
-- ℹ️ **Previous:** `v1.0.0` (published 2026‑11‑26)
-- 🗒️ `v1.1.0` git tag exists but was never published as a GitHub Release; superseded by `v1.2.0`.
-- 🖥️ GPU execution providers (DirectML/CoreML) sit behind the default-off `gpu` feature.
-- 📷 HEIC/Raw decoding verified (Gate G‑4); **Maximum** tier stays hidden in the model manifest.
-- 📸 Screenshots captured from the real UI with mocked Tauri IPC.
+- **Released:** `v1.2.0` (published 2026-12-04, GitHub **Latest**)
+- **Previous:** `v1.0.0` (published 2026-11-26)
+- **Note:** `v1.1.0` git tag exists but was never published as a GitHub Release; superseded by `v1.2.0`.
+- **GPU:** execution providers (DirectML/CoreML) sit behind the default-off `gpu` feature.
+- **Formats:** HEIC/Raw decoding verified (Gate G-4); the **Maximum** tier stays hidden in the model manifest.
+- **Screenshots:** captured from the real UI with mocked Tauri IPC.
 
 Everything below describes the `v1.2.0` release and `main`. Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 
 ---
 
-## 🎯 Overview
+## <img src="assets/icons/overview.svg" width="22" alt="" /> Overview
 
 RustMatte removes image backgrounds **locally** on your device. Once the AI model weights are downloaded (once, with explicit confirmation) or imported from a local `.onnx` file, RustMatte works **100 % offline**.
 
@@ -37,7 +37,7 @@ RustMatte removes image backgrounds **locally** on your device. Once the AI mode
 
 ---
 
-## 📸 Screenshots & Demo
+## <img src="assets/icons/screenshots.svg" width="22" alt="" /> Screenshots & Demo
 
 | First-run wizard | Empty workspace | Before/After comparison |
 |:---:|:---:|:---:|
@@ -53,11 +53,11 @@ RustMatte removes image backgrounds **locally** on your device. Once the AI mode
 
 ---
 
-## ⚙️ Installation
+## <img src="assets/icons/installation.svg" width="22" alt="" /> Installation
 
 Installers are on [GitHub Releases](https://github.com/yehudaaadev/RustMatte/releases) — no Rust or Node.js needed on end-user machines. Model weights are **not** bundled in installers.
 
-The current released version is **`v1.2.0`** (published 2026‑12‑04, Windows-first). Asset sizes below are measured from the GitHub Release API asset metadata for that release.
+The current released version is **`v1.2.0`** (published 2026-12-04, Windows-first). Asset sizes below are measured from the GitHub Release API asset metadata for that release.
 
 ### Windows (`x86_64`)
 
@@ -96,7 +96,7 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 
 ---
 
-## ⚡ Quick CLI Usage
+## <img src="assets/icons/cli.svg" width="22" alt="" /> Quick CLI Usage
 
 ```bash
 # Single image (Quality tier default: BiRefNet Lite 512, ~3.0 s median total on measured i5-10400 CPU)
@@ -129,7 +129,7 @@ rustmatte models delete --tier fast --yes
 
 ---
 
-## 🖥️ Desktop Application (GUI)
+## <img src="assets/icons/desktop.svg" width="22" alt="" /> Desktop Application (GUI)
 
 Native desktop app built with **Tauri 2** and **Svelte 5**:
 
@@ -139,7 +139,7 @@ Native desktop app built with **Tauri 2** and **Svelte 5**:
 
 ---
 
-## 📂 Data Storage & Uninstall
+## <img src="assets/icons/storage.svg" width="22" alt="" /> Data Storage & Uninstall
 
 Uninstalling removes only the application binary — **never** your photos or exported PNG folders.
 
@@ -155,7 +155,7 @@ Uninstalling removes only the application binary — **never** your photos or ex
 
 ---
 
-## ❓ FAQ
+## <img src="assets/icons/faq.svg" width="22" alt="" /> FAQ
 
 - **Does RustMatte work offline?** Yes. Once the `.onnx` model file is cached or imported, RustMatte runs 100 % locally. You can also turn on **"Never use the network"** in the desktop Options panel or pass `--no-download` in the CLI.
 - **Why does the first run ask to download a model?** Bundling 183 MB+ of AI weights inside every installer bloats downloads and updates. Instead, RustMatte keeps the installer small (`9.98 MiB` Windows installer, measured for `v1.2.0`) and asks permission before downloading weights once from GitHub Releases (`github.com`, with `huggingface.co` fallback), verified by SHA-256.
@@ -165,9 +165,9 @@ Uninstalling removes only the application binary — **never** your photos or ex
 
 ---
 
-## 🆚 Comparison with Alternatives
+## <img src="assets/icons/comparison.svg" width="22" alt="" /> Comparison with Alternatives
 
-Verified against upstream repositories and pricing pages on **2026‑11‑25**:
+Verified against upstream repositories and pricing pages on **2026-11-25**:
 
 | Tool | Runtime & Install | Privacy / Offline | Licensing Model | Typical Trade-off |
 |---|---|---|---|---|
@@ -178,7 +178,7 @@ Verified against upstream repositories and pricing pages on **2026‑11‑25**:
 
 ---
 
-## 📏 Honest Capabilities and Known Limitations
+## <img src="assets/icons/limitations.svg" width="22" alt="" /> Honest Capabilities and Known Limitations
 
 - **Measured CPU performance** (Windows 11 Pro, Intel Core i5-10400, 16 GB DDR4, release build; see [docs/BENCHMARKS.md](docs/BENCHMARKS.md)):
   - **Quality tier (`birefnet_lite_512`, 183 MB):** `2,984.9 ms` median inference / `3,070.9 ms` median total across 12 fixtures (`~3.68 s` cold-start model load); `2,029.9 MB` peak Working Set. Preserves fine hair and intricate silhouettes.
@@ -191,13 +191,13 @@ Verified against upstream repositories and pricing pages on **2026‑11‑25**:
 
 ---
 
-## 🛡️ Privacy and Network Use Statement
+## <img src="assets/icons/privacy.svg" width="22" alt="" /> Privacy and Network Use Statement
 
 RustMatte makes **zero** background network connections, contains **zero** telemetry/analytics/crash reporting, and never uploads images. The only network code (`ureq` in `crates/core/src/download.rs`) executes solely on explicit user confirmation to fetch pinned AI weights over HTTPS and verify SHA-256 checksums. See [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) and [SECURITY.md](SECURITY.md).
 
 ---
 
-## 🛠️ Building from Source
+## <img src="assets/icons/build.svg" width="22" alt="" /> Building from Source
 
 ### Prerequisites
 
@@ -243,7 +243,7 @@ cd crates/app && npm run license-check && npm run license-check:all && npm test 
 
 ---
 
-## 📚 Documentation Index
+## <img src="assets/icons/docs.svg" width="22" alt="" /> Documentation Index
 
 - [MODELS.md](MODELS.md) — Model weights, SHA-256 digests, and dataset provenance
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) — Full crate, npm, and weight license register
@@ -255,6 +255,8 @@ cd crates/app && npm run license-check && npm run license-check:all && npm test 
 
 ---
 
-## 📄 License
+## <img src="assets/icons/license.svg" width="22" alt="" /> License
 
 RustMatte is licensed under the **GNU General Public License v3.0 or later (GPL-3.0-or-later)**. See [LICENSE](LICENSE) for the full license text.
+
+The Ferris crab artwork in this README is **CC0 1.0** (public domain) by Karen Rustad Tölva ([rustacean.net](https://rustacean.net/)); section icons are **Material Design Icons** (Apache-2.0). See [assets/README.md](assets/README.md).
