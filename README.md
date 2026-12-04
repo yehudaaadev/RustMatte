@@ -6,10 +6,11 @@ Offline, privacy-first AI background remover for desktop and CLI, built with a R
 
 ## Status
 
-- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is the primary supported platform; macOS/Linux builds are paused in CI pending the `v1.2.0` release (re-enable in `.github/workflows/ci.yml`).
-- 🚧 **In development on `main`: `v1.2.0`** (per decision D-039; next planned release, no release split; **Windows-first — macOS/Linux out of scope for this release**). A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary was ever published for it**, so `v1.1.0` was not downloadable and was not a supported release; it is superseded by the `v1.2.0` plan. Code on `main` adds Camera RAW/HEIC decoding, GPU execution providers moved behind the default-off `gpu` feature (DirectML/CoreML), and a third **Maximum** tier that is **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).  
+- ✅ **Released: `v1.2.0`** (published 2026-12-04, GitHub **Latest**). Desktop app (Windows-first) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only, plus Camera RAW/HEIC decoding. macOS/Linux artifacts are **experimental/best-effort and out of scope** for this release (their CI jobs remain paused in `.github/workflows/ci.yml`).
+- ℹ️ **Previous release: `v1.0.0`** (published 2026-11-26).
+- 🗒️ A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary was ever published for it**, so `v1.1.0` was not downloadable and was not a supported release; it is superseded by `v1.2.0`. GPU execution providers (DirectML/CoreML) sit behind the default-off `gpu` feature, and a third **Maximum** tier stays **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).
 
-Everything below marked **v1.2.0 (unreleased)** describes `main`, not the `v1.0.0` release.
+Everything below describes the `v1.2.0` release and `main`.
 
 Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 
@@ -30,6 +31,12 @@ RustMatte removes image backgrounds locally on your device. No accounts, no clou
 |:---:|:---:|:---:|
 | ![Input](docs/media/botol.webp) | ![Output 1](docs/media/hasilbotol.png) | ![Output 2](docs/media/hasilbotol2.png) |
 
+**Product UI:**
+
+| First-run wizard | Empty workspace | Before/After comparison |
+|:---:|:---:|:---:|
+| ![First-run](docs/screenshots/first-run-dialog.png) | ![Dropzone](docs/screenshots/main-dropzone.png) | ![Comparison](docs/screenshots/comparison-slider.png) |
+
 ## Desktop Application (GUI)
 
 RustMatte includes a native desktop application built with **Tauri 2** and **Svelte 5**:
@@ -41,21 +48,22 @@ RustMatte includes a native desktop application built with **Tauri 2** and **Sve
 
 Installers are published on [GitHub Releases](https://github.com/yehudaaadev/RustMatte/releases) (no Rust or Node.js required on end-user machines). Model weights are not bundled in installers.
 
-The current released version is **`v1.0.0`** (published 2026-11-26). Asset sizes below are measured from the GitHub Release API asset metadata for that release.
+The current released version is **`v1.2.0`** (published 2026-12-04, Windows-first). Asset sizes below are measured from the GitHub Release API asset metadata for that release.
 
 ### Windows (`x86_64`)
-- Download `RustMatte_1.0.0_x64-setup.exe` (NSIS installer, `9.78 MiB` = `10,256,926` bytes measured).
+- Download `RustMatte_1.2.0_x64-setup.exe` (NSIS installer, `9.98 MiB` = `10,464,264` bytes measured).
 - **WebView2**: Bundles Microsoft's WebView2 bootstrapper (`embedBootstrapper`); if Edge WebView2 Runtime is missing, the installer fetches it from Microsoft during setup.
-- **SmartScreen Warning**: Because executables are unsigned (`v1.0.0`), Windows SmartScreen may show *"Windows protected your PC"*. Verify the SHA-256 checksum first, then click **More info -> Run anyway**.
+- **SmartScreen Warning**: Because executables are unsigned (`v1.2.0`), Windows SmartScreen may show *"Windows protected your PC"*. Verify the SHA-256 checksum first, then click **More info -> Run anyway**.
 
 ### macOS (`aarch64` Apple Silicon only — Experimental)
-- Download `RustMatte_1.0.0_aarch64.dmg` (`12.64 MiB` = `13,255,900` bytes measured), open it, and drag **RustMatte.app** to **Applications**.
-- **Architecture Notice**: Builds currently target **Apple Silicon (`aarch64-apple-darwin`) only**. Intel (`x86_64`) Macs are not built in `v1.0.0`.
+- Download `RustMatte_1.2.0_aarch64.dmg` (`12.90 MiB` = `13,526,692` bytes measured), open it, and drag **RustMatte.app** to **Applications**.
+- **Out of scope for v1.2.0**: macOS support is best-effort only and not verified on this release; the `.dmg` is provided as an experimental artifact.
+- **Architecture Notice**: Builds currently target **Apple Silicon (`aarch64-apple-darwin`) only**. Intel (`x86_64`) Macs are not built in `v1.2.0`.
 - **Gatekeeper Warning**: Because the app is unsigned and not notarized, macOS will block opening it (*"cannot be opened because the developer cannot be verified"*). Verify the `.dmg` checksum first, then open **System Settings -> Privacy & Security** -> **Open Anyway**, or run `xattr -dr com.apple.quarantine /Applications/RustMatte.app`.
 
-### Linux (`x86_64` — Experimental)
-- **AppImage**: Download `RustMatte_1.0.0_amd64.AppImage` (`88.03 MiB` = `92,301,816` bytes measured), run `chmod +x RustMatte_*.AppImage`, and launch. Built on Ubuntu 24.04 (`glibc 2.39+` required by prebuilt ONNX Runtime static binaries); `libfuse2` (`sudo apt install libfuse2t64` or `libfuse2`) may be required for AppImage.
-- **Debian / Ubuntu (`.deb`)**: Download `RustMatte_1.0.0_amd64.deb` (`14.44 MiB` = `15,140,874` bytes measured) and install with `sudo apt install ./RustMatte_*.deb` (Ubuntu 24.04+ / `glibc 2.39+`).
+### Linux (`x86_64` — Experimental, out of scope for v1.2.0)
+- **AppImage**: Download `RustMatte_1.2.0_amd64.AppImage` (`88.27 MiB` = `92,551,672` bytes measured), run `chmod +x RustMatte_*.AppImage`, and launch. Built on Ubuntu 24.04 (`glibc 2.39+` required by prebuilt ONNX Runtime static binaries); `libfuse2` (`sudo apt install libfuse2t64` or `libfuse2`) may be required for AppImage.
+- **Debian / Ubuntu (`.deb`)**: Download `RustMatte_1.2.0_amd64.deb` (`14.71 MiB` = `15,420,720` bytes measured) and install with `sudo apt install ./RustMatte_*.deb` (Ubuntu 24.04+ / `glibc 2.39+`).
 - **Required Runtime Packages**: System WebKitGTK/GTK packages (`libwebkit2gtk-4.1-0`, `libgtk-3-0`, `libayatana-appindicator3-1`, `librsvg2-2`).
 
 ## Verify Your Download
@@ -63,7 +71,7 @@ The current released version is **`v1.0.0`** (published 2026-11-26). Asset sizes
 Always verify downloaded installers or CLI archives against `SHA256SUMS.txt` from the release page:
 ```powershell
 # Windows (PowerShell)
-Get-FileHash .\RustMatte_1.0.0_x64-setup.exe -Algorithm SHA256
+Get-FileHash .\RustMatte_1.2.0_x64-setup.exe -Algorithm SHA256
 ```
 ```bash
 # macOS
