@@ -6,10 +6,10 @@ Offline, privacy-first AI background remover for desktop and CLI, built with a R
 
 ## Status
 
-- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is the primary supported platform; macOS/Linux builds are paused in CI while v1.1 Windows stabilizes (re-enable in `.github/workflows/ci.yml`).
-- 🚧 **In development on `main`: `v1.1.0` — not released.** A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published for it**, so `v1.1.0` is not downloadable and is not a supported release. Code on `main` adds Camera RAW/HEIC decoding, DirectML/CoreML execution providers, and a third **Maximum** tier that is **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).
+- ✅ **Released: `v1.0.0`** (published 2026-11-26). Desktop app (Windows) and CLI, shipping the **Fast** (`U-2-Netp`) and **Balanced** (`BiRefNet Lite 512`) tiers only. Windows is the primary supported platform; macOS/Linux builds are paused in CI pending the `v1.2.0` release (re-enable in `.github/workflows/ci.yml`).
+- 🚧 **In development on `main`: `v1.2.0`** (per decision D-039; next planned release, no release split). A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary was ever published for it**, so `v1.1.0` was not downloadable and was not a supported release; it is superseded by the `v1.2.0` plan. Code on `main` adds Camera RAW/HEIC decoding, GPU execution providers moved behind the default-off `gpu` feature (DirectML/CoreML), and a third **Maximum** tier that is **hidden in the model manifest** — it cannot be downloaded, imported, or selected until its download source is public and hash-verified (see [MODELS.md](MODELS.md) and [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md)).  
 
-Everything below marked **v1.1.0 (unreleased)** describes `main`, not the `v1.0.0` release.
+Everything below marked **v1.2.0 (unreleased)** describes `main`, not the `v1.0.0` release.
 
 Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 
@@ -143,8 +143,8 @@ Verified against upstream repositories and pricing pages on **2026-11-25**:
   - **Fast Tier (`u2netp`, 4.36 MB)**: `266.9 ms` median inference / `332.3 ms` median total across 12 fixtures (`349.5 ms`–`454.6 ms` average in 100-image batch); `333.3 MB` peak Working Set. Best for people and products on clean backgrounds; may leave smears on fur or textured backgrounds.
 - **Glass Transparency**: Glass, windows, and translucent containers are segmented as solid foreground objects.
 - **Supported Formats (`v1.0.0` release)**: JPEG, PNG, WebP, BMP.
-- **Supported Formats (`v1.1.0` — unreleased, on `main` only)**: Apple HEIC/HEIF decoding and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG`). For RAW files, RustMatte extracts the largest embedded JPEG preview rather than demosaicing raw sensor pixels, so **output dimensions equal the embedded JPEG preview size, not the camera's full sensor resolution**. These code paths compile and pass CI but **have not been verified against real-world sample files**, so their behavior and actual preview resolutions on real camera files remain UNVERIFIED.
-- **Execution Devices**: CPU by default. DirectML (Windows) and CoreML (macOS) GPU execution providers with automatic CPU fallback are implemented on `main` (`v1.1.0`, unreleased); DirectML was exercised locally by the owner during development, CoreML runtime behavior is UNVERIFIED on physical Apple hardware.
+- **Supported Formats (`v1.2.0` — unreleased, on `main` only)**: Apple HEIC/HEIF decoding and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG`). For RAW files, RustMatte extracts the largest embedded JPEG preview rather than demosaicing raw sensor pixels, so **output dimensions equal the embedded JPEG preview size, not the camera's full sensor resolution**. These code paths were verified against real camera/HEIC sample files in CI (Gate G-4) but behavior on other cameras remains UNVERIFIED.
+- **Execution Devices**: CPU by default. DirectML (Windows) and CoreML (macOS) GPU execution providers with automatic CPU fallback are implemented on `main` (`v1.2.0`, unreleased); DirectML was exercised locally by the owner during development, CoreML runtime behavior is UNVERIFIED on physical Apple hardware.
 - **Platform Status**: Windows is tested locally; macOS (`aarch64`) and Linux builds are experimental until verified on physical hardware.
 
 ## Privacy and Network Use Statement
