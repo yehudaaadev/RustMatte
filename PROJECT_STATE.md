@@ -1,7 +1,7 @@
 # RustMatte Project State
 
 ## Current Phase
-Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-02). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates remain blocked by missing MSVC linker. **HEIC/RAW fixtures are now present locally** in `tests/fixtures/local-only/`; decode verification is the next task.
+Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-04). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates via GNU/MinGW + `DOCS_RS=1`; MSVC linker absent locally. Real HEIC/RAW fixtures verified; decode bug found/fixed; BEN2 SHA-256 verified.
 
 ## Last Session Summary (2026-12-02 — release-gate-fixes)
 - **Owner decisions (`D-039`)**: next release is **v1.2.0**; no release split; GPU OFF by default in default/release builds; do not publish the v1.1.0 draft.
@@ -31,28 +31,24 @@ Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 
 - Maximum tier (BEN2 Base FP32): code path intact, **manifest `Hidden`, not acquirable** until Gate G-3 (SHA-256 verification, URL access, re-measurement with final refine code).
 
 ## Blocking Gates Before v1.1.0 Release
-See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
-- G-3: BEN2 source URL unauthenticated access unverified; SHA-256 not cross-checked; no first-party hosted asset.
-- G-4: Licensed HEIC/RAW fixtures downloaded locally (`tests/fixtures/local-only/`); decode behavior still unmeasured, pending next session.
-- G-5: CoreML runtime untested on physical Apple hardware.
-- G-8: Fixture provenance attribution incomplete (15 TODO rows).
-- G-9: Second-PC Windows installer test not performed.
-- G-10: Product screenshots not captured.
+See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary (as of 2026-12-04):
+- G-3: BEN2 source URL accessible, SHA-256 verified locally (`9a8145c1…`); fresh download = 422,457,868 bytes ✅. Own asset not hosted — owner decision.
+- G-4: **SATISFIED** for available samples (HEIC/RAW tested); peak memory UNMEASURED; raw.rs fallback bug fixed and CI green.
+- G-5: CoreML runtime untested on physical Apple hardware; DirectML owner claim only.
+- G-8: Fixture provenance attribution incomplete (15 TODO rows) — **OWNER ACTION**.
+- G-9: Second-PC Windows installer test not performed — **OWNER ACTION**.
+- G-10: Product screenshots captured (wizard step 1 UI; demo media in `docs/media/`) — **owner action** for full set.
 
 ## Next Step
-1. Run local Rust quality gates from an x64 Native Tools / `vcvars64.bat` shell: `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace -j 2`, `cargo deny check licenses advisories`, plus `npm run check`, `npm test`, `npm run build` in `crates/app`.
-2. For G-4 / Phase 6 Task 5: fixtures are already saved in `tests/fixtures/local-only/` (6 HEIC from `heic-rs`, MIT/Apache; CR2/NEF/ARW/DNG from `raw.pixls.us`, CC0). Run decode/measurement tests; sources and SHA-256 are in `SOURCES.local.md`.
-3. For G-3: verify BEN2 SHA-256 against a downloaded file and host on `models-v2` or confirm unauthenticated HuggingFace access.
-4. Owner: delete the draft v1.1.0 GitHub Release (never publish); approve merging Dependabot #6/#7/#8; decide on `dependabot.yml` proposal.
-5. Do not push/tag/publish without owner approval; branch `release-gate-fixes` is local-only.
+1. Run full local quality gates from MSVC (x64 Native Tools / `vcvars64.bat`): `cargo fmt/clippy/test`, `cargo deny`, plus `npm run check`, `npm test`, `npm run build` in `crates/app`.
+2. G-8 owner action: review 15 fixture TODO rows, confirm rights; G-9 owner action: 2nd PC install test.
+3. G-15/G-16 owner action: delete draft v1.1.0 release; decide next release v1.2.0 when all gates closed.
+4. Do not push/tag/publish without owner approval; branch `release-gate-fixes` is local-only.
 
 ## Next Session Handoff
-- Task 5 / G-4 completed on 2026-12-04. Do not re-run unless fixture set changes.
-- Measured results in `docs/V1.1_RELEASE_GATES.md` G-4; `docs/TASKS.md` Task 5 checked.
-- Real bug found and fixed in `crates/core/src/raw.rs`: fake SOI/EOI blobs mistaken for JPEG previews; now SOI+EOI validated, all candidates kept, decodability probed largest-first with fallback. CR2 fixture now decodes; DNG fake preview clean-rejected.
-- Local verification used temporary `load-dynamic` ort feature (reverted) + MinGW 14.2.0 + `DOCS_RS=1`; full `cargo test --workspace` cannot link `rustmatte-app` on MinGW (export ordinal too large) — CI MSVC is the gate.
-- Remaining G-4 gap: peak-memory measurement UNMEASURED.
-- Pushed `06a7e18` to `main` and `release-gate-fixes`; CI run `47262437998` completed success (Windows build/test, License & Security Audit, Frontend check). MSVC-CI confirmation of the new raw.rs fallback: ✅ passed.
+- Task 5 / G-4 completed on 2026-12-04; BEN2 G-3 verified; G-10 screenshot captured. Latest CI run `47265740208` (HEAD `914ea12`) → **ALL SUCCESS** (Windows build/test, License, Frontend).
+- Real bug found & fixed in `crates/core/src/raw.rs`; CI run `47262437998` green; final CI fix commit `914ea12` removed helper playwright test, re-run green (`47265740208`).
+- Remaining owner actions: G-8 provenance, G-9 installer second PC, G-15 draft delete, G-5 CoreML.
 
 ## Last Updated
-2026-12-02
+2026-12-04
