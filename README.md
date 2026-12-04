@@ -1,7 +1,7 @@
 # RustMatte
 
 <p align="center">
-  <img src="https://cdn.simpleicons.org/rust" width="28" alt="Rust logo" />
+  <img src="assets/rust-logo.svg" width="28" alt="Rust logo" />
   <img src="crates/app/src-tauri/icons/Square150x150Logo.png" width="64" alt="RustMatte logo" />
 </p>
 
