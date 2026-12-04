@@ -1,5 +1,10 @@
 # RustMatte
 
+<p align="center">
+  <img src="https://cdn.simpleicons.org/rust" width="28" alt="Rust logo" />
+  <img src="crates/app/src-tauri/icons/Square150x150Logo.png" width="64" alt="RustMatte logo" />
+</p>
+
 [![CI](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml/badge.svg)](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml)
 
 Offline, privacy-first AI background remover for desktop and CLI, built with a Rust core and ONNX Runtime.
