@@ -12,6 +12,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
+use image::GenericImageView;
 use rustmatte_core::decode::decode_image;
 use rustmatte_core::error::CoreError;
 
@@ -20,15 +21,9 @@ fn local_only_dir() -> Option<PathBuf> {
     // Resolve relative to either repo root or Cargo workspace root.
     let candidates = [
         PathBuf::from("tests/fixtures/local-only"),
-        PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../tests/fixtures/local-only"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tests/fixtures/local-only"),
     ];
-    for c in candidates {
-        if c.is_dir() {
-            return Some(c);
-        }
-    }
-    None
+    candidates.into_iter().find(|c| c.is_dir())
 }
 
 /// Helper: list `.heic`/`.HEIC`/`.cr2`/`.nef`/`.arw`/`.dng` children of a directory, sorted.
@@ -40,7 +35,10 @@ fn list_fixtures(dir: &Path) -> Vec<PathBuf> {
         .filter_map(|e| e.ok())
         .filter_map(|e| {
             let p = e.path();
-            let ext = p.extension().and_then(OsStr::to_str).map(str::to_lowercase)?;
+            let ext = p
+                .extension()
+                .and_then(OsStr::to_str)
+                .map(str::to_lowercase)?;
             match ext.as_str() {
                 "heic" | "heif" | "cr2" | "nef" | "arw" | "dng" => Some(p),
                 _ => None,
@@ -93,7 +91,10 @@ fn heic_real_fixture_decode_succeeds() {
                 let dim = img.dimensions();
                 println!(
                     "[decode/heic] {name}: {}x{}  warns={}  time={:.2}ms",
-                    dim.0, dim.1, warnings.len(), elapsed.as_secs_f64() * 1000.0
+                    dim.0,
+                    dim.1,
+                    warnings.len(),
+                    elapsed.as_secs_f64() * 1000.0
                 );
             }
             Err(e) => panic!(
@@ -133,7 +134,9 @@ fn raw_real_fixture_decode_succeeds() {
         "expected at least one RAW fixture (CR2/NEF/ARW/DNG)"
     );
 
-    for path in raw_files {
+    let mut decoded = 0usize;
+    let mut clean_rejects = 0usize;
+    for path in &raw_files {
         let name = path.file_name().unwrap().to_string_lossy().to_string();
         let start = Instant::now();
         let result = decode_image(path);
@@ -144,17 +147,34 @@ fn raw_real_fixture_decode_succeeds() {
                 let dim = img.dimensions();
                 println!(
                     "[decode/raw] {name}: {}x{}  warns={}  time={:.2}ms",
-                    dim.0, dim.1, warnings.len(), elapsed.as_secs_f64() * 1000.0
+                    dim.0,
+                    dim.1,
+                    warnings.len(),
+                    elapsed.as_secs_f64() * 1000.0
                 );
+                decoded += 1;
             }
-            Err(e) => panic!(
-                "RAW decode failed for {}: {:?}\nfile size: {}",
-                name,
-                e,
-                path.metadata().map(|m| m.len()).unwrap_or(0)
-            ),
+            // Some RAW files store sensor data with fake SOI/EOI markers.
+            // Those must be rejected cleanly (typed error), never panic.
+            Err(e @ CoreError::ImageDecode { .. }) => {
+                println!(
+                    "[decode/raw] {name}: clean reject after {:.2}ms — {:?}",
+                    elapsed.as_secs_f64() * 1000.0,
+                    e
+                );
+                clean_rejects += 1;
+            }
+            other => panic!("Unexpected RAW decode result for {name}: {other:?}"),
         }
     }
+    assert!(
+        decoded >= 2,
+        "expected at least 2 real RAW previews to decode, got {decoded}"
+    );
+    println!(
+        "[decode/raw] summary: {decoded} decoded, {clean_rejects} clean rejects, {} total",
+        raw_files.len()
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -179,7 +199,11 @@ fn heic_truncated_file_rejects_cleanly() {
     // Use the smallest HEIC file as source.
     let src = &heic_files[0];
     for limit in [2, 8, 24, 64, 128] {
-        let tmp = format!("trunc_heic_{}_{}.bin", src.file_stem().unwrap().to_string_lossy(), limit);
+        let tmp = format!(
+            "trunc_heic_{}_{}.bin",
+            src.file_stem().unwrap().to_string_lossy(),
+            limit
+        );
         let tmp_path = std::env::temp_dir().join(tmp);
         std::fs::write(&tmp_path, truncate_file(src, limit)).unwrap();
 

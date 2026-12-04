@@ -407,11 +407,17 @@ fn test_decode_raw_truncated_preview_and_missing_preview_errors() {
     let trunc_path = temp_dir.join("truncated.CR2");
     let raw_trunc = build_synthetic_raw_tiff(true, 1, &small, &truncated_large);
     std::fs::write(&trunc_path, &raw_trunc).unwrap();
+    // A truncated preview is now rejected as a candidate; the walker falls back
+    // to the smaller but intact JPEG preview in IFD0, which decodes without warnings.
     match decode_image(&trunc_path) {
-        Ok((_img, warnings)) => {
-            assert!(warnings
-                .iter()
-                .any(|w| matches!(w, Warning::DamagedInput(_))));
+        Ok((img, warnings)) => {
+            assert_eq!(img.dimensions(), (4, 4));
+            assert!(
+                warnings
+                    .iter()
+                    .all(|w| !matches!(w, Warning::DamagedInput(_))),
+                "fallback preview should be intact, got {warnings:?}"
+            );
         }
         Err(CoreError::ImageDecode { .. }) => {}
         other => panic!("Unexpected result for truncated RAW preview: {other:?}"),

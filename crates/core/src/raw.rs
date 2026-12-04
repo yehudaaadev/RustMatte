@@ -6,6 +6,7 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::Path;
 
 use image::metadata::Orientation;
+use image::{ImageFormat, ImageReader};
 
 use crate::error::CoreError;
 
@@ -66,7 +67,7 @@ struct TiffWalker<'a> {
     endian: Endian,
     visited: HashSet<u32>,
     ifd_count: usize,
-    best_candidate: Option<JpegCandidate>,
+    candidates: Vec<JpegCandidate>,
     ifd0_orientation: Orientation,
 }
 
@@ -127,15 +128,25 @@ impl<'a> TiffWalker<'a> {
         if end > self.file_len {
             return;
         }
-        if let Some(best) = self.best_candidate {
-            if length <= best.length {
-                return;
-            }
+        // A real embedded JPEG preview must start with SOI and end with EOI.
+        // Some RAW files store raw sensor data in StripOffsets with an FF D8 prefix;
+        // validating both markers avoids mistaking that data for a JPEG.
+        let mut soi = [0u8; 2];
+        if self.read_exact_at(offset, &mut soi).is_err() || soi != [0xFF, 0xD8] {
+            return;
         }
-        let mut magic = [0u8; 2];
-        if self.read_exact_at(offset, &mut magic).is_ok() && magic == [0xFF, 0xD8] {
-            self.best_candidate = Some(JpegCandidate { offset, length });
+        let mut eoi = [0u8; 2];
+        if self.read_exact_at(end - 2, &mut eoi).is_err() || eoi != [0xFF, 0xD9] {
+            return;
         }
+        if self
+            .candidates
+            .iter()
+            .any(|c| c.offset == offset && c.length == length)
+        {
+            return;
+        }
+        self.candidates.push(JpegCandidate { offset, length });
     }
 
     fn walk_ifd_chain(&mut self, start_offset: u32, depth: usize, is_root: bool) {
@@ -304,30 +315,58 @@ pub(crate) fn extract_raw_jpeg_preview(
         endian,
         visited: HashSet::new(),
         ifd_count: 0,
-        best_candidate: None,
+        candidates: Vec::new(),
         ifd0_orientation: Orientation::NoTransforms,
     };
 
     walker.walk_ifd_chain(ifd0_offset, 0, true);
 
-    let Some(candidate) = walker.best_candidate else {
+    if walker.candidates.is_empty() {
         return Err(CoreError::ImageDecode {
             path: path.to_path_buf(),
             reason: "No embedded JPEG preview found in RAW file".to_string(),
         });
-    };
+    }
 
-    let len_usize = usize::try_from(candidate.length).map_err(|_| CoreError::ImageDecode {
+    // Try candidates from largest to smallest; some RAW files contain a large
+    // sensor-data blob that happens to start with SOI but is not a valid JPEG.
+    walker
+        .candidates
+        .sort_by(|a, b| b.length.cmp(&a.length).then(b.offset.cmp(&a.offset)));
+
+    let mut last_error = String::new();
+    for candidate in &walker.candidates {
+        let Ok(len_usize) = usize::try_from(candidate.length) else {
+            continue;
+        };
+        let mut jpeg_bytes = vec![0u8; len_usize];
+        if walker.file.seek(SeekFrom::Start(candidate.offset)).is_err()
+            || walker.file.read_exact(&mut jpeg_bytes).is_err()
+        {
+            continue;
+        }
+        // Probe the JPEG header before committing to this candidate.
+        let probe = {
+            let reader =
+                ImageReader::with_format(std::io::Cursor::new(&jpeg_bytes), ImageFormat::Jpeg);
+            reader.into_decoder().map(|_| ()).map_err(|e| e.to_string())
+        };
+        match probe {
+            Ok(()) => {
+                return Ok(RawPreview {
+                    jpeg_bytes,
+                    orientation: walker.ifd0_orientation,
+                });
+            }
+            Err(e) => last_error = e,
+        }
+    }
+
+    Err(CoreError::ImageDecode {
         path: path.to_path_buf(),
-        reason: "Embedded JPEG preview size exceeds addressable memory".to_string(),
-    })?;
-
-    let mut jpeg_bytes = vec![0u8; len_usize];
-    walker.file.seek(SeekFrom::Start(candidate.offset))?;
-    walker.file.read_exact(&mut jpeg_bytes)?;
-
-    Ok(RawPreview {
-        jpeg_bytes,
-        orientation: walker.ifd0_orientation,
+        reason: format!(
+            "No decodable embedded JPEG preview found ({} candidates; last error: {last_error})",
+            walker.candidates.len()
+        ),
     })
 }

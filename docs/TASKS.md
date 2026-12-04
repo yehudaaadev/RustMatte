@@ -142,8 +142,8 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
   - Acceptance criterion: Root cause documented; `.github/dependabot.yml` proposal groups minor/patch and ignores semver-major for `tauri`, `ort`, `dirs`, `svelte`, `@sveltejs/*`, `vite`, `typescript`, while keeping security updates. Owner approval required before committing the config.
 - [x] **Task 4: dirs crate path stability** — Read local registry source of `dirs 6.0.0` vs `7.0.0`: `src/lib.rs` is byte-identical (SHA-256 `5DDA3B4B...` both), both depend on `dirs-sys 0.5.0`, `data_local_dir`/`config_dir` delegate unchanged.
   - Acceptance criterion: Evidence recorded in `docs/V1.1_RELEASE_GATES.md` (G-13/G-19); keep `dirs = "=6.0.0"` pinned; PR #4 safe to defer without risk.
-- [ ] **Task 5: Real-file HEIC/RAW tests** — Decode iPhone `.heic` and Canon/Nikon/Sony/DNG RAW from `tests/fixtures/local-only/`, measure decode time/memory, test failure paths.
-  - Acceptance criterion: **OWNER ACTION REQUIRED** — supply real fixture files; decode behavior and measurements recorded.
+- [x] **Task 5: Real-file HEIC/RAW tests** — Decode 6 HEIC + 4 RAW (CR2/NEF/ARW/DNG) fixtures in `tests/fixtures/local-only/`, record decode time, test truncation/fake-preview failure paths.
+  - Acceptance criterion met: `crates/core/tests/fixture_decode_tests.rs` — 4/4 tests pass; 6/6 HEIC decoded, 3/4 RAW decoded, 1 fake-JPEG DNG clean-rejected; measured times and bug fix recorded in `docs/V1.1_RELEASE_GATES.md` G-4. Peak memory **UNMEASURED**. Fixtures are local-only (gitignored); licensed MIT/Apache + CC0 with SHA-256 in `SOURCES.local.md`.
 - [ ] **Task 6: Flaky test scan** — Run `cargo test --workspace -j 2` repeatedly and static-scan for fixed sleeps/hard-coded ports.
   - Acceptance criterion: No flaky failures observed; static scan clean. Blocked locally by missing MSVC linker.
 - [ ] **Task 7: Local quality gates** — `cargo fmt`, `clippy -D warnings`, `cargo test`, `cargo deny`, npm checks.

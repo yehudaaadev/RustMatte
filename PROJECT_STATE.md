@@ -47,12 +47,11 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
 5. Do not push/tag/publish without owner approval; branch `release-gate-fixes` is local-only.
 
 ## Next Session Handoff
-- Trigger word: **"lanjut"**.
-- Scope: Phase 6 Task 5 / Gate G-4 — run HEIC/RAW decode tests, record results, update docs.
-- Test file already written: `crates/core/tests/fixture_decode_tests.rs` (4 tests: HEIC decode, RAW decode, HEIC truncation, RAW truncation; skips gracefully if fixtures absent).
-- Fixtures already in `tests/fixtures/local-only/` (6 HEIC MIT/Apache, 4 RAW CC0); SHA-256 + URLs in `SOURCES.local.md`.
-- Linker blocker: MSVC absent, MinGW 6.3 fails `dlltool` on `windows-sys`. MinGW 14.2.0 (posix/seh/ucrt) downloaded to `C:\Users\Admin\AppData\Local\Temp\mingw_new\extracted\mingw64\` — try `$env:PATH = "C:\Users\Admin\AppData\Local\Temp\mingw_new\extracted\mingw64\bin;$env:PATH"; $env:DOCS_RS="1"; $env:RUSTFLAGS="-C linker=x86_64-w64-mingw32-gcc"; rustup run 1.98.1-x86_64-pc-windows-gnu cargo test -p rustmatte-core --test fixture_decode_tests -- --nocapture`. If that still fails, install MSVC Build Tools (winget: Microsoft.VisualStudio.2022.BuildTools) or run from x64 Native Tools prompt.
-- After tests pass: update `docs/TASKS.md` Task 5 checkbox + `docs/V1.1_RELEASE_GATES.md` G-4 with measured values, commit, push to `main`.
+- Task 5 / G-4 completed on 2026-12-04. Do not re-run unless fixture set changes.
+- Measured results in `docs/V1.1_RELEASE_GATES.md` G-4; `docs/TASKS.md` Task 5 checked.
+- Real bug found and fixed in `crates/core/src/raw.rs`: fake SOI/EOI blobs mistaken for JPEG previews; now SOI+EOI validated, all candidates kept, decodability probed largest-first with fallback. CR2 fixture now decodes; DNG fake preview clean-rejected.
+- Local verification used temporary `load-dynamic` ort feature (reverted) + MinGW 14.2.0 + `DOCS_RS=1`; full `cargo test --workspace` cannot link `rustmatte-app` on MinGW (export ordinal too large) — CI MSVC is the gate.
+- Remaining G-4 gap: peak-memory measurement UNMEASURED; MSVC-CI confirmation of the new raw.rs fallback pending next push.
 
 ## Last Updated
 2026-12-02
