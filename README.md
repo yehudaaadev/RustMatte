@@ -1,8 +1,8 @@
 # RustMatte
 
 <p align="center">
-  <img src="assets/rust-logo.svg" width="28" alt="Rust logo" />
-  <img src="crates/app/src-tauri/icons/Square150x150Logo.png" width="64" alt="RustMatte logo" />
+  <img src="assets/rust-logo.svg" width="48" alt="Rust logo" />
+  <img src="crates/app/src-tauri/icons/Square150x150Logo.png" width="48" alt="RustMatte logo" />
 </p>
 
 [![CI](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml/badge.svg)](https://github.com/yehudaaadev/RustMatte/actions/workflows/ci.yml)
