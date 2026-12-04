@@ -102,6 +102,7 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
   - Acceptance criterion: Every Rust crate, npm package, and model weight file documented; `cargo deny` and `npm run license-check` pass. Verified.
 - [ ] Owner manual verification: review `tests/fixtures/PROVENANCE.md`, apply GitHub repository settings/labels, capture `docs/screenshots/`, test Windows installer on clean second machine without dev tools, and review/publish draft prerelease (`v0.1.0-rc2`).
   - Acceptance criterion: Windows installer runs offline on clean machine and owner publishes release.
+  - **2026-12-04 update**: PROVENANCE reviewed/owner-confirmed; Windows installer second-PC test owner-reported PASS; v1.2.0 **published** (Latest, full release, `2026-12-04T05:43:02Z`); screenshots partial; repo settings/labels pending.
 - [x] Pre-release fixes: fix 24 MP guided-filter memory regression (`2,185 MB` Quality / `493 MB` Fast), rename identifier to `io.github.yehudaaadev.rustmatte`, fix `svelte-check` a11y warning (`0` warnings), audit comparison table, add `--refine <none|light|standard>` CLI flag, enforce release `custom-protocol` compile guard + `startup.log` UI verification + CI binary marker check (`D-028`, `P-033`), remove leftover `tests/fixtures/SHA256SUMS`, and create logical commits.
   - Acceptance criterion: Plain `cargo build --release -p rustmatte-app` fails cleanly at compile time, `npx tauri build --bundles nsis` + `npm run tauri dev` work, `ui_ready mode=custom-protocol origin=http://tauri.localhost` verified offline with 0 port `1420` hits, and full quality gate passes cleanly. Verified.
 - [x] UI polish fixes (`D-029`, `D-030`, `P-034`): default slider to cutout-only (`0%`) with `"Compare with original"` toggle (`C` shortcut, per-session split memory, reset per photo), strip Windows `\\?\` / `\\?\UNC\` prefixes for display only, move all Rust/UI banners, warnings, rejections, dialog titles/filters, and About network text into EN/ID dictionaries with code-parity unit tests, count only `saveable` finished results in `Save all (N)`, and align desktop default execution provider to `"cpu"` (`D-017`/`D-022`).
@@ -164,11 +165,16 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
 - [x] GPU acceleration (`DirectML` on Windows, `CoreML` on macOS) with automatic CPU fallback and UI device selector (`cpu`, `auto`, `directml`, `coreml`); now gated behind cargo feature `gpu` (default **OFF**) per `D-039`; Windows DirectML verified on CLI release, CoreML macOS pending CI/macOS run.
 - [x] Model AI ke-3 `Maximum` (`BEN2 Base FP32`): ** Hidden until verified** (hidden status in manifest, filtered from all listings, `--model-path` allowed for testing only); quality gate (`fmt`) passed, **clippy/test/deny blocked by missing MSVC linker locally**; CI #27 passes on HEAD.
 - [x] v1.1.0 release audit completed: Hidden tier visibility enforced across stack; docs honesty verified; 15 release gates documented (`docs/V1.1_RELEASE_GATES.md`).
-- [ ] **OWNER ACTION REQUIRED**: Supply real HEIC/RAW samples (`tests/fixtures/local-only/*.heic|*.CR2|*.NEF|*.ARW|*.DNG`) for decode behavior verification (Gate G-4 / Phase 6 Task 5).
-- [ ] **OWNER ACTION REQUIRED**: Confirm fixture provenance for 12 test images (15 TODO rows in `tests/fixtures/PROVENANCE.md`) (Gate G-8).
-- [ ] **OWNER ACTION REQUIRED**: Run second-PC Windows installer test with no dev tools (Gate G-9).
-- [ ] **OWNER ACTION REQUIRED**: Capture product screenshots (Gate G-10).
 - [x] **OWNER DECISION (2026-12-02)**: Next release is **v1.2.0** (`D-039`); do not publish the v1.1.0 draft; no release split; GPU OFF by default. Publish only after Phase 6 gates and owner fixtures/screenshots are resolved.
+
+### v1.2.0 Release Status (2026-12-04)
+- [x] Version bumped to `1.2.0`; tag `v1.2.0` pushed; draft release created with 8 assets + notes; **published as full release + Latest** (`2026-12-04T05:43:02Z`).
+- [x] Draft `v1.1.0` release deleted (never published).
+- [x] G-4 real-file HEIC/RAW verified (Task 5) — fixtures local-only.
+- [x] G-8 fixture provenance owner-confirmed.
+- [x] G-9 second-PC installer test owner-reported pass.
+- [ ] G-10 screenshots — wizard step 1 captured; remaining need Tauri runtime.
+- [x] G-12/G-18 Dependabot — all open PRs deferred (owner decision).
 
 ### v1.x Scope
 - [ ] Crop-to-subject export option in desktop UI.
