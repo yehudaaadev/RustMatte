@@ -51,7 +51,8 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. Summary:
 - Measured results in `docs/V1.1_RELEASE_GATES.md` G-4; `docs/TASKS.md` Task 5 checked.
 - Real bug found and fixed in `crates/core/src/raw.rs`: fake SOI/EOI blobs mistaken for JPEG previews; now SOI+EOI validated, all candidates kept, decodability probed largest-first with fallback. CR2 fixture now decodes; DNG fake preview clean-rejected.
 - Local verification used temporary `load-dynamic` ort feature (reverted) + MinGW 14.2.0 + `DOCS_RS=1`; full `cargo test --workspace` cannot link `rustmatte-app` on MinGW (export ordinal too large) — CI MSVC is the gate.
-- Remaining G-4 gap: peak-memory measurement UNMEASURED; MSVC-CI confirmation of the new raw.rs fallback pending next push.
+- Remaining G-4 gap: peak-memory measurement UNMEASURED.
+- Pushed `06a7e18` to `main` and `release-gate-fixes`; CI run `47262437998` completed success (Windows build/test, License & Security Audit, Frontend check). MSVC-CI confirmation of the new raw.rs fallback: ✅ passed.
 
 ## Last Updated
 2026-12-02
