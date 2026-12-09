@@ -21,7 +21,7 @@ ureq = { version = "=2.10.1", default-features = false, features = ["tls", "gzip
 dirs = "=6.0.0"
 serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = "=1.0.154"
-sysinfo = { version = "=0.40.4", default-features = false, features = ["system", "disk"] }
+sysinfo = { version = "=0.40.5", default-features = false, features = ["system", "disk"] }
 
 [dev-dependencies]
 anyhow = "1.0.105"
