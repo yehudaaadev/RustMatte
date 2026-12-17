@@ -7,22 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Documentation
+- Synced `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` with the published `v1.2.0` release.
+- Clarified that real-file HEIC/RAW decode tests (`crates/core/tests/fixture_decode_tests.rs`) run locally against gitignored fixtures in `tests/fixtures/local-only/` and skip gracefully in CI.
+- Re-verified comparison table claims against primary upstream sources (2026-12-17) and documented local-only HEIC/RAW fixture URLs, checksums, and licenses in `tests/fixtures/PROVENANCE.md`.
+
 ## [1.2.0] - 2026-12-04
 
+### Added (from unpublished `v1.1.0` tag, shipped in `v1.2.0`)
+> Note: A `v1.1.0` git tag exists on `main` (`597730f`) and was never published as a GitHub Release; its draft was deleted and it was superseded by `v1.2.0` (`D-039`).
+- **Camera RAW Embedded Preview & Apple HEIC/HEIF Support**: Added internal TIFF-IFD embedded JPEG preview extraction (`crates/core/src/raw.rs`) for `.CR2`, `.NEF`, `.ARW`, and `.DNG`, plus pure-Rust HEIC/HEIF decoding via `heic-rs 0.1.5` (`crates/core/src/decode.rs`), synced across CLI, Tauri backend validation, and Svelte file dialogs/copy. Verified **locally** against real sample files in gitignored `tests/fixtures/local-only/` (`6/6` HEIC decoded, `3/4` RAW decoded, `1` DNG with raw sensor data behind fake SOI/EOI markers cleanly rejected; skipped in CI). RAW output dimensions equal the embedded JPEG preview size, not full camera sensor resolution.
+- **GPU Acceleration (DirectML & CoreML) — gated OFF by default**: Added `ort` `directml` (Windows) and `coreml` (macOS) execution providers behind the default-off cargo feature `gpu` (`crates/core`, forwarded by `rustmatte-cli` and `rustmatte-app`) with automatic CPU fallback and runtime migration of `auto`/`directml`/`coreml` to `cpu` when built without `gpu`. DirectML was exercised locally by the owner during development; **CoreML runtime behavior remains UNVERIFIED on physical Apple hardware**.
+- **Maximum Model Tier (`BEN2 Base FP32`) — implemented but hidden**: Kept `ModelTier::Maximum` (`ben2_fp32.onnx`, `422,457,868` bytes, Apache-2.0 / MIT) in the registry and processing code, with manifest status **`Hidden`**. Excluded from setup wizard, settings model list/dropdown, CLI `models list` / `verify`, and online acquisition (download/import) until first-party hosting and post-`D-032` CPU/RAM re-measurement (`PRD_V2.md` §16) are completed.
+- **Hidden-tier visibility guard**: Added `visible_manifest_entries()` in `crates/core`, wired Tauri `get_manifest_models` / recommendation / acquisition paths through it, filtered hidden tiers from wizard and Settings UI, and added regression tests.
+
 ### Changed
-- **GPU execution providers default OFF**: `ort/directml` (Windows) and `ort/coreml` (macOS) are now gated behind the cargo feature `gpu` (default disabled) in `crates/core`, forwarded by `rustmatte-cli` and `rustmatte-app`. Runtime migrates `auto`/`directml`/`coreml` to `cpu` when GPU support is unavailable and returns a clear error on explicit GPU selection without the feature.
 - **Release workflow CI guard (G-17)**: `.github/workflows/release.yml` now runs a `verify-ci` job that requires a successful CI run for the tagged commit before `build-release` may start.
 - **dirs path stability verified (G-13/G-19)**: `dirs 6.0.0` and `7.0.0` ship a byte-identical `src/lib.rs` and the same `dirs-sys 0.5.0`, so `data_local_dir`/`config_dir` are unchanged; `dirs = "=6.0.0"` remains pinned.
-
-### v1.1.0 (tagged on `main`, not released)
-
-> A `v1.1.0` git tag exists, but **no GitHub Release, installer, or binary has been published** for it. The workspace version is bumped; this section remains **Unreleased** until the gates in [docs/V1.1_RELEASE_GATES.md](docs/V1.1_RELEASE_GATES.md) are closed and a release is approved. The existing tag is immutable history and must not be moved or deleted; any eventual release must use a new version number if its content differs from the tagged commit.
-
-#### Added
-- **Camera RAW Embedded Preview & Apple HEIC/HEIF Support**: Added internal TIFF-IFD embedded JPEG preview extraction (`crates/core/src/raw.rs`) for `.CR2`, `.NEF`, `.ARW`, and `.DNG`, plus pure-Rust HEIC/HEIF decoding via `heic-rs 0.1.5` (`crates/core/src/decode.rs`), synced across CLI, Tauri backend validation, and Svelte file dialogs/copy. Compiles and passes CI; **behavior on real camera files remains UNVERIFIED** pending licensed sample fixtures.
-- **GPU Acceleration (DirectML & CoreML) with CPU Fallback**: Enabled target-specific `ort` `directml` (Windows) and `coreml` (macOS) execution providers in `crates/core/src/session.rs` with automatic CPU fallback and a `device` selector (`cpu`, `auto`, `directml`, `coreml`) in Desktop Settings. DirectML was exercised locally by the owner during development; **CoreML runtime behavior remains UNVERIFIED on physical Apple hardware**.
-- **Maximum Model Tier (`BEN2 Base FP32`) — implemented but hidden**: Kept `ModelTier::Maximum` (`ben2_fp32.onnx`, `422,457,868` bytes, Apache-2.0 / MIT) in the registry and processing code, but its manifest status is **`Hidden`**. It is excluded from the setup wizard, settings model list/dropdown, CLI `models list` / `verify`, and online acquisition (download/import) until its download source is public and hash-verified and the PRD v2 §16 conditions are recorded. The early CPU/RAM figures in `PRD_V2.md` §16(d) predate the `D-032` refine code and remain UNVERIFIED; UI speed/RAM copy no longer presents them as final measurements.
-- **Hidden-tier visibility guard**: Added `visible_manifest_entries()` in `crates/core`, wired the Tauri `get_manifest_models` / recommendation / acquisition paths through it, filtered hidden tiers from the wizard and Settings UI, and added regression tests asserting that `Maximum` stays registered yet invisible.
 
 ## [1.0.0] - 2026-11-26
 

@@ -36,7 +36,7 @@ Weights are downloaded on demand on first run with user consent and cached local
 - Upstream Author / Repository: PramaLLC (https://github.com/PramaLLC/BEN2, https://huggingface.co/PramaLLC/BEN2)
 - Export Source: Pezhgorski/BEN2-FP32-ONNX on HuggingFace (FP32 conversion of `onnx-community/BEN2-ONNX`)
 - Expected File Size: 422,457,868 bytes (matches the `usedStorage` reported by the HuggingFace repository metadata API, checked 2026-11-27)
-- Pinned SHA-256: `9a8145c1c7ab73fcb265cb5feaab16e0a8c1986265e1a301cf0edd95103b99c9` — **not yet verified against a downloaded file** (see Gate G-3)
+- Pinned SHA-256: `9a8145c1c7ab73fcb265cb5feaab16e0a8c1986265e1a301cf0edd95103b99c9` — verified locally against a fresh 422,457,868-byte download on 2026-12-04 (Gate G-3); tier remains `Hidden` pending first-party hosting decision and post-`D-032` CPU/RAM re-measurement.
 - Weight License: MIT (upstream BEN2 Base) / Apache-2.0 (`Pezhgorski/BEN2-FP32-ONNX`)
 - Dataset Provenance: DIS5K plus a 22K proprietary segmentation dataset.
 - Dataset Terms Notice: DIS5K specifies academic/research non-commercial terms. Upstream BEN2 Base weights are published under the MIT license. Subject to the same legal uncertainty noted above.

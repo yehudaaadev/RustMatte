@@ -11,7 +11,7 @@ This document defines the end-to-end process to prepare, verify, and publish a R
   2. Add a dated release section in `CHANGELOG.md` (and keep `## [Unreleased]` above it).
   3. Commit to `main` and confirm all jobs in `.github/workflows/ci.yml` pass.
 
-## 2. Pre-Release Quality Gate
+## 2. Release Quality Gate
 Run locally before tagging:
 ```bash
 cd crates/app
@@ -35,8 +35,8 @@ Note: Plain `cargo build --release -p rustmatte-app` is blocked at compile time 
 ## 3. Triggering a Tagged Draft Prerelease
 `.github/workflows/release.yml` runs on any pushed `v*` tag using only the default `GITHUB_TOKEN`:
 ```bash
-git tag v0.1.0-rc2
-git push origin v0.1.0-rc2
+git tag vX.Y.Z
+git push origin vX.Y.Z
 ```
 
 Artifacts produced per platform:
@@ -51,23 +51,26 @@ Artifacts produced per platform:
 3. Test the Windows installer on a clean second Windows machine without Rust or Node installed, verify model download/import, disconnect from the internet, and confirm offline processing and uninstall behavior.
 4. Paste the release notes template below into the GitHub Draft Release body, review, and click **Publish release**.
 
-## 5. Release Notes Template (`v0.1.0`)
+## 5. Release Notes Template (`vX.Y.Z`)
 
 ```markdown
-## RustMatte v0.1.0 (Pre-Release)
+## RustMatte vX.Y.Z
 
 Offline, privacy-first AI background remover for desktop and CLI (GPL-3.0-or-later).
 
 ### What Works
-- **Desktop App (Windows x64 primary)**: Drop photos or folders, preview before/after cutouts with zoom/pan, choose Quality (`BiRefNet Lite 512`) or Fast (`U-2-Netp`) tiers, refine edges, and export transparent or solid-background PNGs (`Save` / `Save all`).
-- **100% Offline After Setup**: Zero telemetry, analytics, or uploads. Models download once on consent (verified by SHA-256) or can be imported locally from `.onnx`, and `"Never use the network"` enforces strict offline mode.
-- **CLI (`rustmatte`)**: Single-image and sequential folder batch mode (`--recursive`, `--skip-existing`, `--max-side`, `--device cpu|directml|coreml|auto`).
+- **Desktop App (Windows x64 primary)**: Drop photos or folders, preview before/after cutouts with zoom/pan, choose Balanced (`BiRefNet Lite 512`) or Fast (`U-2-Netp`) tiers, refine edges, and export transparent or solid-background PNGs (`Save` / `Save all`).
+- **100% Offline After Setup**: Zero telemetry, analytics, or uploads. Models download once on consent (resumable HTTP Range + SHA-256 verification) or can be imported locally from `.onnx`, and `"Never use the network"` enforces strict offline mode.
+- **Formats**: JPEG, PNG, WebP, BMP, Apple HEIC/HEIF (pure-Rust decode), and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG` — output equals embedded preview size, not full sensor).
+- **CLI (`rustmatte`)**: Single-image and sequential folder batch mode (`--recursive`, `--skip-existing`, `--max-side`, `--device cpu`), plus `models list | download | delete | verify`.
 
 ### What Does Not / Known Limitations
-- **Experimental platforms**: macOS (`aarch64` `.dmg`, Apple Silicon only; no Intel build) and Linux (`.AppImage`, `.deb`) are built in CI and have not yet been manually tested on physical macOS/Linux machines.
+- **Experimental platforms**: macOS (`aarch64` `.dmg`, Apple Silicon only; no Intel build) and Linux (`.AppImage`, `.deb`) are built in CI and have not been manually tested on physical macOS/Linux machines.
+- **GPU (DirectML/CoreML)**: Off by default (`gpu` cargo feature). CoreML runtime behavior remains UNVERIFIED on physical Apple hardware.
+- **RAW coverage**: Extracts embedded JPEG previews only; RAW variants without a standard decodable JPEG preview (such as one tested DNG sample) are cleanly rejected with a typed error.
 - **Glass & translucent objects**: Dichotomous foreground segmentation treats transparent glass/bottles as solid objects.
-- **Fast tier caveat**: `U-2-Netp` is fast (<1 s on measured CPU) and best for people/products on clean backgrounds, but may leave smears on fur or busy backgrounds.
-- **Deferred features**: Crop-to-subject, WebP/JPEG export, RAW/HEIC decoding, resumable downloads, and upscaling are planned for future releases (`docs/ROADMAP.md`).
+- **Fast tier caveat**: `U-2-Netp` is best for people/products on clean backgrounds and may leave smears on fur or busy backgrounds.
+- **Maximum tier (`BEN2 Base FP32`)**: Hidden in the model manifest and not available for download, import, or selection.
 
 ### Unsigned App Warnings
 - **Windows (SmartScreen)**: Unsigned executable. Verify SHA-256 first, then click *More info -> Run anyway* if prompted.
@@ -76,7 +79,7 @@ Offline, privacy-first AI background remover for desktop and CLI (GPL-3.0-or-lat
 
 ### Verify Checksums
 Compare downloaded files against `SHA256SUMS.txt`:
-- Windows: `Get-FileHash .\RustMatte_0.1.0_x64-setup.exe -Algorithm SHA256`
+- Windows: `Get-FileHash .\RustMatte_<version>_x64-setup.exe -Algorithm SHA256`
 - macOS: `shasum -a 256 -c SHA256SUMS.txt --ignore-missing`
 - Linux: `sha256sum -c SHA256SUMS.txt --ignore-missing`
 

@@ -18,9 +18,9 @@
 - **Released:** `v1.2.0` (published 2026-12-04, GitHub **Latest**)
 - **Previous:** `v1.0.0` (published 2026-11-26)
 - **Note:** `v1.1.0` git tag exists but was never published as a GitHub Release; superseded by `v1.2.0`.
-- **GPU:** execution providers (DirectML/CoreML) sit behind the default-off `gpu` feature.
-- **Formats:** HEIC/Raw decoding verified (Gate G-4); the **Maximum** tier stays hidden in the model manifest.
-- **Screenshots:** captured from the real UI with mocked Tauri IPC.
+- **GPU:** execution providers (DirectML/CoreML) are off by default and require building with `--features gpu`.
+- **Formats:** HEIC/HEIF and Camera RAW embedded-JPEG preview decoding (RAW output equals embedded preview size; 1 of 4 tested DNG variants cleanly rejected; verified locally against real sample files, skipped in CI because `tests/fixtures/local-only/` is gitignored). The **Maximum** tier stays hidden in the model manifest.
+- **Screenshots:** UI screenshots in `docs/screenshots/` were captured from the real Svelte UI in headless Chromium with mocked Tauri IPC (not a native desktop capture).
 
 Everything below describes the `v1.2.0` release and `main`. Built with Rust. Not affiliated with or endorsed by the Rust Foundation.
 
@@ -31,8 +31,8 @@ Everything below describes the `v1.2.0` release and `main`. Built with Rust. Not
 RustMatte removes image backgrounds **locally** on your device. Once the AI model weights are downloaded (once, with explicit confirmation) or imported from a local `.onnx` file, RustMatte works **100 % offline**.
 
 - **Two verified tiers:** Fast (`U-2-Netp`, 4.36 MB) and Balanced (`BiRefNet Lite 512`, 183 MB)
-- **Camera RAW & Apple HEIC/HEIF** decoding (embedded JPEG preview)
-- **Bilingual** English & Indonesian interface; System / Light / Dark themes (WCAG AA)
+- **Camera RAW & Apple HEIC/HEIF** decoding (pure-Rust HEIC/HEIF; RAW extracts embedded JPEG preview — output equals preview size, not full sensor)
+- **Bilingual** English & Indonesian interface; System / Light / Dark themes (text contrast pairs calculated to meet 4.5:1 in both themes)
 - **Keyboard shortcuts** (`Ctrl+O`, `Ctrl+Enter`, `Ctrl+S`, `Ctrl+Shift+S`, `ArrowUp/Down`, `Esc`)
 
 ---
@@ -42,6 +42,8 @@ RustMatte removes image backgrounds **locally** on your device. Once the AI mode
 | First-run wizard | Empty workspace | Before/After comparison |
 |:---:|:---:|:---:|
 | ![First-run](docs/screenshots/first-run-dialog.png) | ![Dropzone](docs/screenshots/main-dropzone.png) | ![Comparison](docs/screenshots/comparison-slider.png) |
+
+*Note: The three UI screenshots above were rendered from the real Svelte frontend in headless Chromium with mocked Tauri IPC, not captured from a native desktop window.*
 
 **Live Demo:** ![Demo GIF](docs/media/testrustmatte.gif) · **[Full video walkthrough (MP4)](docs/media/tesrustmatte.mp4)**
 
@@ -167,14 +169,14 @@ Uninstalling removes only the application binary — **never** your photos or ex
 
 ## <img src="assets/icons/comparison.svg" width="22" alt="" /> Comparison with Alternatives
 
-Verified against upstream repositories and pricing pages on **2026-11-25**:
+Verified against primary upstream repositories and pricing pages on **2026-12-17**:
 
 | Tool | Runtime & Install | Privacy / Offline | Licensing Model | Typical Trade-off |
 |---|---|---|---|---|
 | **[RustMatte](https://github.com/yehudaaadev/RustMatte)** | Native Rust + Tauri 2 desktop app & single CLI binary (`9.98 MiB` Windows installer, measured for `v1.2.0`) | 100 % local after one-time consented model fetch or `.onnx` import | App: GPL-3.0-or-later; Weights: MIT / Apache-2.0 ([MODELS.md](MODELS.md)) | Runs on local CPU in `v1.2.0` (`3,070.9 ms` Quality and `332.3 ms` Fast median total, measured on one i5-10400 desktop CPU); glass segmented solid |
-| **[rembg](https://github.com/danielgatis/rembg)** | Python CLI, library, HTTP server, or Docker container | Runs locally on your machine/server (fetches weights on first run) | MIT License | Requires Python environment; supports multiple models (`U²-Net`, `ISNet`, `BiRefNet`, etc.) |
-| **[@imgly/background-removal-js](https://github.com/imgly/background-removal-js)** | JavaScript / WASM / WebGPU in browser or Node.js | Runs client-side in browser/Node | AGPL-3.0 or commercial license | Convenient for web apps; AGPL copyleft obligations or commercial licensing apply |
-| **[remove.bg](https://www.remove.bg/pricing)** | Cloud SaaS / REST API | Uploads images to third-party servers | Proprietary commercial service | Zero local hardware requirements; cloud upload and per-credit cost at full resolution |
+| **[rembg](https://github.com/danielgatis/rembg)** | Python CLI, library, HTTP server, or Docker container (source: GitHub README, 2026-12-17) | Runs locally on your machine/server; downloads model weights on first run (source: GitHub README, 2026-12-17) | MIT License (source: `danielgatis/rembg` LICENSE, 2026-12-17) | Requires Python environment; supports multiple models (`u2net`, `u2netp`, `isnet-general-use`, `birefnet-general`, etc.) |
+| **[@imgly/background-removal-js](https://github.com/imgly/background-removal-js)** | JavaScript / WebAssembly (ONNX Runtime Web) in browser or Node.js (source: GitHub README, 2026-12-17) | Runs client-side in browser or Node.js (source: GitHub README, 2026-12-17) | AGPL-3.0 or commercial license from IMG.LY (source: GitHub README/LICENSE, 2026-12-17) | Convenient for web apps; AGPL-3.0 network copyleft obligations or commercial licensing apply |
+| **[remove.bg](https://www.remove.bg/pricing)** | Cloud SaaS web service; standalone API transitioned to Leonardo.ai/Canva (source: remove.bg pricing/docs, 2026-12-17) | Uploads images to third-party servers | Proprietary commercial service | Zero local hardware requirements; cloud upload and credit-based pricing for full-resolution downloads |
 
 ---
 
@@ -184,10 +186,10 @@ Verified against upstream repositories and pricing pages on **2026-11-25**:
   - **Quality tier (`birefnet_lite_512`, 183 MB):** `2,984.9 ms` median inference / `3,070.9 ms` median total across 12 fixtures (`~3.68 s` cold-start model load); `2,029.9 MB` peak Working Set. Preserves fine hair and intricate silhouettes.
   - **Fast tier (`u2netp`, 4.36 MB):** `266.9 ms` median inference / `332.3 ms` median total across 12 fixtures (`349.5 ms`–`454.6 ms` average in 100-image batch); `333.3 MB` peak Working Set. Best for people and products on clean backgrounds; may leave smears on fur or textured backgrounds.
 - **Glass transparency:** glass, windows, and translucent containers are segmented as solid foreground objects.
-- **Supported formats (`v1.0.0` release):** JPEG, PNG, WebP, BMP.
-- **Supported formats (`v1.2.0` — on `main` only):** Apple HEIC/HEIF decoding and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG`). For RAW files, RustMatte extracts the largest embedded JPEG preview rather than demosaicing raw sensor pixels, so **output dimensions equal the embedded JPEG preview size, not the camera's full sensor resolution**. These code paths were verified against real camera/HEIC sample files in CI (Gate G-4) but behavior on other cameras remains UNVERIFIED.
-- **Execution devices:** CPU by default. DirectML (Windows) and CoreML (macOS) GPU execution providers with automatic CPU fallback are implemented on `main` (`v1.2.0`, unreleased); DirectML was exercised locally by the owner during development, CoreML runtime behavior is UNVERIFIED on physical Apple hardware.
-- **Platform status:** Windows is tested locally; macOS (`aarch64`) and Linux builds are experimental until verified on physical hardware.
+- **Supported formats (`v1.2.0`):** JPEG, PNG, WebP, BMP, Apple HEIC/HEIF (pure-Rust decode via `heic-rs`), and Camera RAW embedded JPEG preview extraction (`.CR2`, `.NEF`, `.ARW`, `.DNG`). For RAW files, RustMatte extracts the largest decodable embedded JPEG preview rather than demosaicing raw sensor pixels, so **output dimensions equal the embedded JPEG preview size, not the camera's full sensor resolution**. One tested DNG variant (`canon_5d3_14bit.dng`, whose embedded blob stores raw sensor data behind fake SOI/EOI markers) is cleanly rejected with a typed error. Real-file decode tests (`6/6` HEIC, `3/4` RAW) ran **locally** against gitignored fixtures in `tests/fixtures/local-only/` and are skipped in CI; behavior on other cameras remains UNVERIFIED.
+- **Execution devices:** CPU by default. DirectML (Windows) and CoreML (macOS) GPU execution providers are **off by default** in `v1.2.0` and require compiling with `--features gpu`. DirectML was exercised locally by the owner during development; CoreML runtime behavior is UNVERIFIED on physical Apple hardware.
+- **Hidden tier:** The `Maximum` tier (`BEN2 Base FP32`) is present in code but **hidden** in the model manifest and cannot be downloaded, imported, or selected.
+- **Platform status:** Windows is tested locally; macOS (`aarch64`) and Linux builds are experimental and out of scope for `v1.2.0` until verified on physical hardware.
 
 ---
 
@@ -249,7 +251,7 @@ cd crates/app && npm run license-check && npm run license-check:all && npm test 
 - [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) — Full crate, npm, and weight license register
 - [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) — Tauri CSP, scoped asset protocol, and IPC boundary
 - [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — Measured CPU/memory benchmarks
-- [docs/ROADMAP.md](docs/ROADMAP.md) — Post-`v1.0` planned milestones
+- [docs/ROADMAP.md](docs/ROADMAP.md) — Current release status and planned milestones
 - [docs/RELEASING.md](docs/RELEASING.md) — Release checklist and draft prerelease notes
 - [CONTRIBUTING.md](CONTRIBUTING.md) and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
 
