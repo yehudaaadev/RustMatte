@@ -11,6 +11,7 @@ use ort::value::Tensor;
 pub mod decode;
 pub mod download;
 pub mod error;
+pub mod export;
 pub mod manifest;
 pub mod model;
 pub mod pipeline;
@@ -26,6 +27,12 @@ pub use download::{
     partial_download_info, DownloadOptions, PartialDownloadInfo,
 };
 pub use error::CoreError;
+pub use export::{
+    compute_crop_plan, export_image_to_path, export_image_to_writer, find_subject_bounds,
+    format_output_filename, parse_hex_rgb, paths_refer_to_same_file, BoundingBox, CropOptions,
+    CropPlan, ExportBackground, ExportFormat, ExportOptions, ExportResult,
+    DEFAULT_CROP_ALPHA_THRESHOLD, DEFAULT_JPEG_QUALITY,
+};
 pub use manifest::{
     find_manifest_entry, manifest_entry_for_tier, validate_manifest, visible_manifest_entries,
     ActivationKind, MeasuredSpec, ModelInputSpec, ModelManifestEntry, ModelSource, ModelStatusKind,
