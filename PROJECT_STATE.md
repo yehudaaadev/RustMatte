@@ -1,17 +1,21 @@
 # RustMatte Project State
 
 ## Current Phase
-Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-04). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates via GNU/MinGW + `DOCS_RS=1`; MSVC linker absent locally. Real HEIC/RAW fixtures verified; decode bug found/fixed; BEN2 SHA-256 verified.
+Post-v1.2.0 Maintenance — **v1.2.x Hygiene Audit** (branch `hygiene-v1.2.1`, local only, session 2026-12-17). Documentation synced with published `v1.2.0`; HEIC/RAW local-only fixture provenance documented; GitHub state, Dependabot PRs (#11–#15), release CI guard, and Windows code signing options audited. **No v1.2.1 release needed from this branch** (documentation-only changes).
 
-## Last Session Summary (2026-12-02 — release-gate-fixes)
-- **Owner decisions (`D-039`)**: next release is **v1.2.0**; no release split; GPU OFF by default in default/release builds; do not publish the v1.1.0 draft.
-- **Task 1 GPU gating**: moved `ort/directml`+`ort/coreml` behind cargo feature `gpu` (default off) in `crates/core/Cargo.toml`; forwarded `gpu` in `crates/cli/Cargo.toml` and `crates/app/src-tauri/Cargo.toml`; `crates/core/src/session.rs` adds `gpu_feature_enabled()` and migrates `Auto`→CPU / errors on explicit GPU when feature off; `crates/app/src-tauri/src/settings.rs` migrates `auto|directml|coreml`→`cpu`.
-- **Task 2 release guard (G-17)**: added `verify-ci` job to `.github/workflows/release.yml` requiring a successful CI run for the tagged SHA; `build-release` now `needs: verify-ci`.
-- **Task 4 dirs stability**: compared `dirs 6.0.0` vs `7.0.0` in the local cargo registry — `src/lib.rs` byte-identical (SHA-256 `5DDA3B4B15ECE83C279896C3EAADBF612F892E86A98FF5241E924D2B00B91824`), both use `dirs-sys 0.5.0`; `data_local_dir`/`config_dir` unchanged; keep `=6.0.0` pinned (G-13/G-19 evidence recorded).
-- **Task 3 Dependabot**: root cause = `@sveltejs/kit` TypeScript peer range blocks semver-major npm bumps (#1/#3/#9); patch/minor PRs (#6/#7/#8) cancelled only by flaky macOS CI. `dependabot.yml` grouping/ignore proposal recorded (owner approval required before commit).
-- **Docs**: `docs/DECISIONS.md` (+D-039), `docs/TASKS.md` (Phase 6), `docs/V1.1_RELEASE_GATES.md`, `CHANGELOG.md`, `PROJECT_STATE.md`.
-- **Blocked**: local `cargo build/test/clippy/deny` (MSVC `link.exe` absent); real HEIC/RAW fixtures (owner).
-- Prior session (same day): Hidden Maximum/BEN2 visibility gating enforced across core/CLI/Tauri/TS; `npm test` 11/11; `svelte-check` 0/0.
+## Last Session Summary (2026-12-17 — hygiene-v1.2.1)
+- **Toolchain & quality gates (Windows 11 Pro, i5-10400, 16 GB RAM, Rust 1.98.1, VS 2022 BuildTools `vcvars64.bat`)**:
+  - `cargo fmt --all -- --check`: PASS.
+  - `cargo clippy --workspace --all-targets -j 2 -- -D warnings`: PASS (note: `-j 2` required on Windows MSVC to avoid `0xc0000409`).
+  - `cargo test --workspace -j 2`: PASS (`84 passed, 0 failed, 2 ignored` across workspace unit/integration suites).
+  - `cargo deny check licenses advisories`: `licenses ok`, **`advisories FAILED`** due to 3 RustSec vulnerabilities in pinned `serde_json =1.0.154` (`RUSTSEC-2026-0649`, `RUSTSEC-2026-0650`, `RUSTSEC-2026-0659`, all fixed in `1.0.157` / PR #14) plus yanked warnings (`pin-project-lite`, `serde 1.0.229`).
+  - Frontend (`crates/app`): `npm test` (`12/12`), `npm run check` (`0 errors, 0 warnings`), `npm run build` (`vite 8.3.8`) all PASS.
+  - Supported Windows release builds: `cargo build --release -j 2 --bin rustmatte` PASS (`4m 13s`); `npx tauri build --bundles nsis` (`CARGO_BUILD_JOBS=2`) PASS (`5m 52s`, `RustMatte_1.2.0_x64-setup.exe`, `9.96 MiB`).
+- **Docs & provenance sync**: Updated `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` to match published `v1.2.0` (removed stale `v0.1.0` installer names/sizes, sourced comparison table claims with 2026-12-17 verification date, documented RAW embedded preview resolution limit, 1 unsupported DNG, default-off `gpu` feature, hidden `Maximum` tier, and local-only HEIC/RAW fixture provenance + CI skip behavior).
+- **Dependabot & Vite 8.4.1 throwaway test**: Audited all 5 open PRs (#11–#15). PR #14 (`serde_json 1.0.154 -> 1.0.157`) is the only PR green on all 3 CI jobs and unblocks `License and Security Audit` for the remaining PRs. Tested `vite 8.3.8 -> 8.4.1` on a throwaway branch: `npm test` (12/12), `npm run check` (0/0), and `npm run build` all passed; throwaway branch deleted. Noted `.github/dependabot.yml` currently lacks `groups` and `ignore` rules.
+- **Release CI guard audit**: `.github/workflows/release.yml` blocks missing, running, and partially failed CI runs, but uses `[.workflow_runs[] | select(.conclusion=="success")] | length >= 1` which could allow a stale historical green run to mask a newer failed run on the same SHA. Fix proposed in report (not yet applied).
+- **GitHub state**: 4 published releases (`v1.2.0`, `v1.0.0`, `v0.1.0-rc1`, `models-v1`), 5 open PRs (#11–#15), 10 closed PRs (#10 merged; #1–#9 Dependabot closed unmerged), 0 issues, Discussions disabled (`has_discussions: false`).
+- **Windows signing research**: Documented SignPath Foundation, paid OV/EV certs, and Azure Artifact Signing (formerly Trusted Signing) from primary sources (2026-12-17).
 
 ## Done
 - **v1.0.0 Officially Released** (2026-11-26, tag `3bafc9d`):
@@ -43,16 +47,10 @@ See `docs/V1.1_RELEASE_GATES.md` for full detail. **v1.2.0 is Windows-first; mac
 - G-15/G-16: ✅ draft `v1.1.0` deleted; **draft `v1.2.0` PUBLISHED** (full release, set Latest, `2026-12-04T05:43:02Z`).
 
 ## Next Step
-1. Draft `v1.2.0` release published (owner authorized); **DONE** — v1.2.0 is now **Latest**.
-2. Optional: verify screenshots on a real desktop session (current set is UI-rendered with mocked IPC).
-3. Do not push tags/publish without owner approval; `release-gate-fixes` mirrors `main`.
-
-## Next Session Handoff
-- 2026-12-04: README bumped to v1.2.0 framing (`ca04eb3`); version bumped to 1.2.0 (`1aacb91`, CI `47269939008` green); tag `v1.2.0` pushed; **draft release created** (release workflow `47270321475` green, 8 assets, notes body).
-- 2026-12-04: draft `v1.1.0` deleted (`gh release delete v1.1.0 --yes`); draft `v1.2.0` **published as full release + set Latest** (published `2026-12-04T05:43:02Z`).
-- Draft `v1.1.0` deleted (`gh release delete v1.1.0 --yes`) — never published.
-- Real bug found & fixed in `crates/core/src/raw.rs`; CI `47262437998` green.
-- Remaining: optional real-desktop verification of screenshots. G-5 deferred (Windows-first), G-8 owner-confirmed, G-10 captured, G-12 deferred.
+1. Owner reviews and merges `hygiene-v1.2.1` (doc-only; **no v1.2.1 release needed**).
+2. Owner updates GitHub `v1.0.0` release notes with the provided measured text.
+3. Owner merges Dependabot PRs in recommended order (starting with **#14 `serde_json 1.0.157`** to restore green `cargo deny` advisories, then #15, #13, #12, #11), and approves `.github/dependabot.yml` grouping/ignore rules + `release.yml` CI guard tightening.
+4. Proceed to **Phase B (`feature-export-options`)** after deciding whether WebP stays lossless-only via pinned `image 0.25.10` (zero new dependencies).
 
 ## Last Updated
-2026-12-04
+2026-12-17

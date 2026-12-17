@@ -177,6 +177,15 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
 - [x] G-12/G-18 Dependabot — all open PRs deferred (owner decision).
 
 ### v1.x Scope
+### v1.2.x Hygiene (2026-12-17, branch `hygiene-v1.2.1`)
+- [x] Verify Windows MSVC toolchain (`vcvars64.bat`), Rust quality gates (`fmt`, `clippy -j 2`, `cargo test -j 2`, `cargo deny`), frontend gates (`npm test`/`check`/`build`), and Windows release builds (`rustmatte.exe` + `RustMatte_1.2.0_x64-setup.exe`).
+- [x] Audit public GitHub releases, open/closed PRs, issues, and discussions (read-only).
+- [x] Draft corrected `v1.0.0` release notes with measured timings and hardware label.
+- [x] Sync `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` with published `v1.2.0`.
+- [x] Audit Dependabot PRs (#11–#15), `.github/dependabot.yml`, and test Vite `8.3.8 -> 8.4.1` on a throwaway branch.
+- [x] Audit `.github/workflows/release.yml` CI guard and research Windows code signing options from primary sources.
+
+### v1.x Backlog (After v1.2.0)
 - [ ] Crop-to-subject export option in desktop UI.
 - [ ] WebP and additional image export formats alongside PNG.
 - [ ] Standalone photo compression utility.

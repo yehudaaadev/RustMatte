@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Synced `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` with the published `v1.2.0` release.
 - Clarified that real-file HEIC/RAW decode tests (`crates/core/tests/fixture_decode_tests.rs`) run locally against gitignored fixtures in `tests/fixtures/local-only/` and skip gracefully in CI.
 - Re-verified comparison table claims against primary upstream sources (2026-12-17) and documented local-only HEIC/RAW fixture URLs, checksums, and licenses in `tests/fixtures/PROVENANCE.md`.
+- Updated `PROJECT_STATE.md`, `docs/TASKS.md`, `docs/DECISIONS.md` (`D-040`), and `docs/PITFALLS.md` (`P-035`, `P-036`) after completing the `v1.2.x` hygiene audit.
 
 ## [1.2.0] - 2026-12-04
 

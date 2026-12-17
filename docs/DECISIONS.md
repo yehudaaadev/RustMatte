@@ -278,6 +278,13 @@ Format:
 - Reason: Owner decisions recorded in release-gate session. `v1.1.0` tag exists but was never published; immutable tag requires a new version number for any different content. GPU-off-by-default reduces default binary/installer risk and keeps CPU as the verified baseline.
 - Alternatives considered: Publish `v1.1.0` draft (rejected: tag/content mismatch and unresolved gates), split into hotfix + feature releases (rejected by owner), keep GPU compiled in default builds (rejected by owner for release safety).
 
+### D-040: v1.2.x Hygiene Branch is Documentation-Only (No v1.2.1 Release Needed)
+- Date: 2026-12-17
+- Decision: Keep `hygiene-v1.2.1` strictly documentation-only and do not cut a `v1.2.1` release for these doc/provenance fixes. Defer dependency bumps (`serde_json 1.0.157` PR #14 et al.) and workflow config updates (`.github/dependabot.yml`, `.github/workflows/release.yml` CI guard tightening) to explicit owner merge/approval.
+- Status: accepted
+- Reason: Owner rule states a `v1.2.1` release is prepared only if there are code or dependency changes. When the owner merges Dependabot PR #14 (`serde_json 1.0.157`, fixing 3 RustSec advisories), a patch release (`v1.2.1`) or inclusion in the next feature release can be decided then.
+- Alternatives considered: Bumping `serde_json` directly on `hygiene-v1.2.1` and cutting `v1.2.1` (rejected: duplicates open Dependabot PR #14 and exceeds read-only PR audit instructions).
+
 ---
 
 ## Superseded Decisions

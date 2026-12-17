@@ -217,3 +217,15 @@ Format:
 - Symptom: Save confirmation banners displayed `Saved cutouts to: \\?\C:\Users\...` in English even after switching the UI language to Indonesian.
 - Cause: `std::fs::canonicalize()` on Windows returns extended-length verbatim paths (`\\?\C:\...`), and `statusNotice` stored a pre-formatted string created at the moment an action completed rather than reactive message codes.
 - Fix or avoidance: Keep canonical paths strictly for backend validation/OS commands, derive a clean display path via `format_display_path` (`\\?\C:\...` -> `C:\...`, `\\?\UNC\...` -> `\\...`), and emit typed banner/warning/rejection codes from Rust so `EN`/`ID` switching updates every visible banner live.
+
+### P-035: Windows MSVC Linker PATH, Parallel Clippy Stack Overrun, and `cmd.exe` Trailing Space in `CARGO_BUILD_JOBS`
+- Date: 2026-12-17
+- Symptom: (1) `where link` fails in standard Windows PowerShell; (2) `cargo clippy --workspace --all-targets -- -D warnings` aborts with `rustc.exe` exit `0xc0000409 (STATUS_STACK_BUFFER_OVERRUN)` under default parallelism; (3) `set CARGO_BUILD_JOBS=2 && npx tauri build` fails with `error: could not parse '2 '`.
+- Cause: (1) MSVC `link.exe` lives under Visual Studio 2022 Build Tools (`VC\Tools\MSVC\...\bin\Hostx64\x64\`) and is only added to `PATH` by `vcvars64.bat` / Developer PowerShell; (2) full parallel compilation exhausts memory/stack on 16 GB Windows hosts; (3) unquoted `set VAR=val &&` in `cmd.exe` includes the space before `&&` in the variable value.
+- Fix or avoidance: Start from "x64 Native Tools Command Prompt for VS 2022" or invoke `call "C:\Program Files (x86)\Microsoft Visual Studio\2022\BuildTools\VC\Auxiliary\Build\vcvars64.bat" >nul`, pass `-j 2` to `cargo clippy` and `cargo test`, and quote `set "CARGO_BUILD_JOBS=2"` in `cmd.exe`.
+
+### P-036: Release Workflow CI Guard Can Accept a Stale Historical Green Run
+- Date: 2026-12-17
+- Symptom: `.github/workflows/release.yml` (`verify-ci`) checks `[.workflow_runs[] | select(.conclusion=="success")] | length >= 1` across the last 10 CI runs for `head_sha`.
+- Cause: Any prior successful run on the tagged SHA satisfies `length >= 1` even if a subsequent run on the same SHA (e.g., after a new RustSec advisory or manual re-run) failed or is still in progress.
+- Fix or avoidance: Check only the latest run (`.workflow_runs[0]`) and require both `.status == "completed"` and `.conclusion == "success"`.
