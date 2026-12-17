@@ -217,3 +217,8 @@ Format:
 - Symptom: Save confirmation banners displayed `Saved cutouts to: \\?\C:\Users\...` in English even after switching the UI language to Indonesian.
 - Cause: `std::fs::canonicalize()` on Windows returns extended-length verbatim paths (`\\?\C:\...`), and `statusNotice` stored a pre-formatted string created at the moment an action completed rather than reactive message codes.
 - Fix or avoidance: Keep canonical paths strictly for backend validation/OS commands, derive a clean display path via `format_display_path` (`\\?\C:\...` -> `C:\...`, `\\?\UNC\...` -> `\\...`), and emit typed banner/warning/rejection codes from Rust so `EN`/`ID` switching updates every visible banner live.
+
+### P-035: JPEG Export Input Overwrite (`photo.jpg` -> `photo.jpg`) & Lossless-Only WebP
+- Symptom: When output format is JPEG, writing to the input folder or picking the source path can collide with `photo.jpg`; separately, `image 0.25.10` (`image-webp 0.2.4`) only supports lossless VP8L WebP with no quality parameter, and pre-compositing `full_cutout_path` in the desktop preview cache destroys alpha for subsequent Save/Save all re-exports.
+- Fix or avoidance: Enforce canonicalized same-file overwrite protection (`paths_refer_to_same_file` / `validate_save_destination_for_format` / `resolve_batch_output_paths_for_format`) across PNG, JPEG, and WebP in both CLI and Desktop App; always store the uncropped transparent RGBA cutout in `preview_dir` and apply `ExportOptions` at export time; document lossless-only WebP honestly and reject `--quality` for WebP.
+- ICC note: `image::DynamicImage::from_decoder` does not apply ICC color profiles and outputs strip EXIF/ICC by default; wide-gamut inputs (Display P3/Adobe RGB) are treated as sRGB.

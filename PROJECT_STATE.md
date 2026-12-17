@@ -1,9 +1,16 @@
 # RustMatte Project State
 
 ## Current Phase
-Phase 6 — **v1.2.0 Release Gate Fixes** (branch `release-gate-fixes`, session 2026-12-04). GPU OFF by default (cargo feature `gpu`), release CI guard (G-17) added, dirs path stability verified, Dependabot root cause analyzed, docs updated. Local Rust quality gates via GNU/MinGW + `DOCS_RS=1`; MSVC linker absent locally. Real HEIC/RAW fixtures verified; decode bug found/fixed; BEN2 SHA-256 verified.
+Phase B — **Export Options** (branch `feature-export-options`, session 2026-12-17). Implemented PNG/JPEG/lossless-WebP export, solid-background straight-alpha compositing, subject-bounds crop + padding + optional square canvas, format-aware collision naming, and `photo.jpg` overwrite protection across `crates/core`, `crates/cli`, and `crates/app` with zero new dependencies. Local commits only (unpushed, untagged).
 
-## Last Session Summary (2026-12-02 — release-gate-fixes)
+## Last Session Summary (2026-12-17 — feature-export-options)
+- **Capability check (`image 0.25.10`)**: PNG lossless, JPEG lossy (`quality 1..=100`), WebP lossless-only VP8L (`image-webp 0.2.4`). Zero new crates added.
+- **Core (`crates/core/src/export.rs`)**: `ExportOptions`, `ExportFormat`, `ExportBackground`, `CropOptions` (default `alpha_threshold = 16`), crop-before-composite, straight-alpha defringed compositing, EXIF/ICC stripping, deterministic `<stem>_<ext>.<newext>`, same-file overwrite guard.
+- **CLI (`crates/cli`)**: `--format png|jpeg|webp`, `--background transparent|<hex>`, `--crop`, `--padding <percent>`, `--square`, `--quality <1-100>`, strict validation, overwrite protection. SHA-256 bit-for-bit parity verified against `origin/main` across 3 fixtures (`produk1.jpg`, `rambut1.jpg`, `hewan1.jpg`) x 2 tiers (`quality`, `fast`).
+- **Desktop App (`crates/app`)**: Advanced export controls (format, background + White/Black chips, crop/padding/square, JPEG quality slider / honest WebP lossless note), persisted in `settings.json`, wired into `Save`, `Save all`, and batch `output_folder`, with EN/ID i18n parity. Raw transparent cutout kept in preview cache so export changes do not require re-running inference.
+- **Benchmarks & Review Sheet**: `bench/out/export/index.html` generated (gitignored). Normal fixture (`produk1`) and 24 MP Fast show ~0 MB peak RAM overhead from export options. 24 MP Balanced failed during ONNX inference (`bad allocation`) due to host free virtual commit (~2.05 GB available at test time), not export.
+
+## Previous Session Summary (2026-12-02 — release-gate-fixes)
 - **Owner decisions (`D-039`)**: next release is **v1.2.0**; no release split; GPU OFF by default in default/release builds; do not publish the v1.1.0 draft.
 - **Task 1 GPU gating**: moved `ort/directml`+`ort/coreml` behind cargo feature `gpu` (default off) in `crates/core/Cargo.toml`; forwarded `gpu` in `crates/cli/Cargo.toml` and `crates/app/src-tauri/Cargo.toml`; `crates/core/src/session.rs` adds `gpu_feature_enabled()` and migrates `Auto`→CPU / errors on explicit GPU when feature off; `crates/app/src-tauri/src/settings.rs` migrates `auto|directml|coreml`→`cpu`.
 - **Task 2 release guard (G-17)**: added `verify-ci` job to `.github/workflows/release.yml` requiring a successful CI run for the tagged SHA; `build-release` now `needs: verify-ci`.

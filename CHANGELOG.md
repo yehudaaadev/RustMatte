@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Export Options (Core, CLI, Desktop App)**:
+  - Output formats: PNG (lossless, default), JPEG (lossy with `--quality 1..100`, default `90`, requires solid background), and lossless WebP (VP8L via pure-Rust `image 0.25.10` / `image-webp 0.2.4`; zero new dependencies).
+  - Solid background compositing using straight-alpha Porter-Duff Source-Over on defringed RGBA colors (`crates/core/src/export.rs`), cropping before compositing/encoding to avoid full-size extra copies.
+  - Subject-bounds cropping (`--crop`), percentage padding of the subject's longer side (`--padding 0..100`, clamped to canvas), and optional square canvas extension (`--square`) with friendly error on empty cutouts (no pixels above alpha threshold `16`).
+  - Format-aware deterministic batch collision naming (`<stem>_<ext>.<newext>`) and input overwrite protection covering `photo.jpg` -> `photo.jpg` in CLI and Desktop App.
+  - EXIF (after applying orientation on decode) and ICC profiles are stripped from exported outputs by default.
+  - Desktop App Advanced options panel: format selector, background mode with White/Black quick chips, crop/padding/square controls, JPEG quality slider (and honest lossless-only WebP note), persisted in `settings.json`, with full EN/ID localization and parity tests.
+
 ## [1.2.0] - 2026-12-04
 
 ### Changed

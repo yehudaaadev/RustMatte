@@ -278,6 +278,13 @@ Format:
 - Reason: Owner decisions recorded in release-gate session. `v1.1.0` tag exists but was never published; immutable tag requires a new version number for any different content. GPU-off-by-default reduces default binary/installer risk and keeps CPU as the verified baseline.
 - Alternatives considered: Publish `v1.1.0` draft (rejected: tag/content mismatch and unresolved gates), split into hotfix + feature releases (rejected by owner), keep GPU compiled in default builds (rejected by owner for release safety).
 
+### D-040: Phase B Export Options — Lossless WebP Only (Zero New Crates), Strict JPEG Validation, Straight-Alpha Compositing, Threshold 16
+- Date: 2026-12-17
+- Decision: Implement post-pipeline export in `crates/core/src/export.rs` using pinned `image 0.25.10` with zero new dependencies: PNG (lossless), JPEG (lossy `quality 1..=100`, default `90`), and WebP (lossless VP8L only via `image-webp 0.2.4`). Reject `JPEG + transparent` and `--quality` on PNG/WebP with friendly typed errors. Use default crop alpha threshold `16` (`alpha > 16`, matching `refine_mask_guided`'s `0.06` haze floor), straight-alpha Porter-Duff Source-Over compositing on defringed RGB, crop-before-composite to avoid full-size copies, and strip EXIF/ICC metadata by default without color-space conversion.
+- Status: accepted
+- Reason: Owner requires no new dependencies without approval (especially C libraries like `libwebp`). Explicit rejection of `JPEG + transparent` avoids silent background surprises. Threshold `16` ignores residual low-alpha haze while keeping fine hair strands. Straight-alpha compositing preserves defringed edge colors without dark/light fringes.
+- Alternatives considered: Adding `webp` / `libwebp-sys` C dependency for lossy WebP (deferred pending owner decision); silently defaulting JPEG transparency to white (rejected for CLI clarity; Desktop UI auto-switches to solid color when JPEG is chosen while backend still validates).
+
 ---
 
 ## Superseded Decisions
