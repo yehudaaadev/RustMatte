@@ -15,8 +15,10 @@ use rustmatte_core::model::{
 };
 use rustmatte_core::session::default_thread_count;
 use rustmatte_core::{
-    download_model, extract_source_host, manifest_entry_for_tier, partial_download_info, Config,
-    ExecutionProvider, ModelTier, RefineConfig, Remover, RgbaImage, StageTimings,
+    download_model, export_image_to_path, extract_source_host, manifest_entry_for_tier,
+    partial_download_info, paths_refer_to_same_file, Config, CropOptions, ExecutionProvider,
+    ExportBackground, ExportFormat, ExportOptions, ModelTier, RefineConfig, Remover, StageTimings,
+    DEFAULT_CROP_ALPHA_THRESHOLD, DEFAULT_JPEG_QUALITY,
 };
 
 /// Model processing tier for CLI selection.
@@ -79,6 +81,28 @@ impl From<CliDevice> for ExecutionProvider {
     }
 }
 
+/// Output image format for CLI selection.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+enum CliFormat {
+    /// Lossless PNG (default; supports transparency).
+    Png,
+    /// Lossy JPEG (requires a solid --background color; supports --quality 1..100).
+    #[value(alias = "jpg")]
+    Jpeg,
+    /// Lossless WebP (VP8L; supports transparency).
+    Webp,
+}
+
+impl From<CliFormat> for ExportFormat {
+    fn from(fmt: CliFormat) -> Self {
+        match fmt {
+            CliFormat::Png => ExportFormat::Png,
+            CliFormat::Jpeg => ExportFormat::Jpeg,
+            CliFormat::Webp => ExportFormat::WebP,
+        }
+    }
+}
+
 /// Command-line argument specifications for RustMatte.
 #[derive(Parser, Debug)]
 #[command(
@@ -94,9 +118,33 @@ struct Cli {
     #[arg(value_name = "INPUT")]
     input: Option<PathBuf>,
 
-    /// Output destination: transparent PNG path for file input, or directory for batch input (alias: --out)
+    /// Output destination: image file path for file input, or directory for batch input (alias: --out)
     #[arg(short = 'o', long = "output", alias = "out")]
     output: Option<PathBuf>,
+
+    /// Output format: png (default), jpeg, or webp (lossless)
+    #[arg(long = "format", default_value = "png")]
+    format: CliFormat,
+
+    /// Output background: transparent (default) or a hex color such as #ffffff
+    #[arg(long = "background", default_value = "transparent")]
+    background: String,
+
+    /// Crop output tightly to the foreground subject bounding box
+    #[arg(long = "crop")]
+    crop: bool,
+
+    /// Padding around cropped subject as a percentage of its longer side (0..100; requires --crop)
+    #[arg(long = "padding")]
+    padding: Option<f32>,
+
+    /// Extend the shorter side of the cropped output with background color to form a square canvas (requires --crop)
+    #[arg(long = "square")]
+    square: bool,
+
+    /// JPEG encoder quality from 1 to 100 (default: 90; JPEG only)
+    #[arg(long = "quality")]
+    quality: Option<u8>,
 
     /// Recursively scan subdirectories for images when processing a directory (default: off)
     #[arg(short = 'r', long = "recursive")]
@@ -466,50 +514,63 @@ fn handle_models_command(args: ModelsArgs) -> Result<(), String> {
 }
 
 fn is_same_file(path_a: &Path, path_b: &Path) -> bool {
-    if path_a == path_b {
-        return true;
-    }
-    match (path_a.canonicalize(), path_b.canonicalize()) {
-        (Ok(ca), Ok(cb)) => ca == cb,
-        _ => false,
-    }
+    paths_refer_to_same_file(path_a, path_b)
 }
 
-fn save_image_atomic(image: &RgbaImage, output_path: &Path, overwrite: bool) -> Result<(), String> {
-    let output_dir = output_path.parent().unwrap_or_else(|| Path::new("."));
-    if !output_dir.exists() {
-        std::fs::create_dir_all(output_dir).map_err(|e| {
-            format!(
-                "Failed to create output directory '{}': {e}",
-                output_dir.display()
-            )
-        })?;
+fn build_export_options(cli: &Cli) -> Result<ExportOptions, String> {
+    let format: ExportFormat = cli.format.into();
+    let background = ExportBackground::parse_str(&cli.background).map_err(|e| e.to_string())?;
+
+    if !cli.crop && cli.padding.is_some() {
+        return Err("Option '--padding' requires '--crop'.".to_string());
+    }
+    if !cli.crop && cli.square {
+        return Err("Option '--square' requires '--crop'.".to_string());
     }
 
-    let file_stem = output_path
-        .file_stem()
-        .and_then(|s| s.to_str())
-        .unwrap_or("output");
-    let pid = std::process::id();
-    let temp_path = output_dir.join(format!(".{file_stem}.tmp.{pid}.png"));
-
-    image
-        .save(&temp_path)
-        .map_err(|e| format!("Failed to encode output PNG to temporary file: {e}"))?;
-
-    if overwrite && output_path.exists() {
-        let _ = std::fs::remove_file(output_path);
+    if let Some(q) = cli.quality {
+        match format {
+            ExportFormat::Png => {
+                return Err(
+                    "Option '--quality' applies to JPEG only; PNG output is always lossless."
+                        .to_string(),
+                );
+            }
+            ExportFormat::WebP => {
+                return Err(
+                    "Option '--quality' applies to JPEG only; built-in WebP output is lossless-only."
+                        .to_string(),
+                );
+            }
+            ExportFormat::Jpeg => {
+                if q == 0 || q > 100 {
+                    return Err(format!(
+                        "Option '--quality {q}' is out of range. Expected a value between 1 and 100."
+                    ));
+                }
+            }
+        }
     }
 
-    std::fs::rename(&temp_path, output_path).map_err(|e| {
-        let _ = std::fs::remove_file(&temp_path);
-        format!(
-            "Failed to finalize output file '{}': {e}",
-            output_path.display()
-        )
-    })?;
+    let crop = if cli.crop {
+        Some(CropOptions {
+            padding_percent: cli.padding.unwrap_or(0.0),
+            alpha_threshold: DEFAULT_CROP_ALPHA_THRESHOLD,
+            square: cli.square,
+        })
+    } else {
+        None
+    };
 
-    Ok(())
+    let options = ExportOptions {
+        format,
+        background,
+        crop,
+        jpeg_quality: cli.quality.unwrap_or(DEFAULT_JPEG_QUALITY),
+        webp_lossless: true,
+    };
+    options.validate().map_err(|e| e.to_string())?;
+    Ok(options)
 }
 
 fn get_refine_config(cli: &Cli) -> RefineConfig {
@@ -559,6 +620,7 @@ fn resolve_visible_model_tier(tier: CliTier) -> Result<ModelTier, String> {
 
 fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), String> {
     ensure_inference_tier_allowed(&cli.tier, cli.model_path.as_deref())?;
+    let export_options = build_export_options(cli)?;
 
     if is_same_file(input_path, output_path) {
         return Err(format!(
@@ -603,7 +665,8 @@ fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), St
     }
 
     let t_write = Instant::now();
-    save_image_atomic(&output.image, output_path, cli.overwrite)?;
+    export_image_to_path(&output.image, output_path, &export_options, cli.overwrite)
+        .map_err(|e| e.to_string())?;
     let write_ms = t_write.elapsed().as_secs_f64() * 1000.0;
 
     if cli.verbose {
@@ -637,9 +700,10 @@ fn run_single(cli: &Cli, input_path: &Path, output_path: &Path) -> Result<(), St
 
 fn run_batch(cli: &Cli, input_dir: &Path, output_dir: &Path) -> Result<ExitCode, String> {
     ensure_inference_tier_allowed(&cli.tier, cli.model_path.as_deref())?;
+    let export_options = build_export_options(cli)?;
 
     let (jobs, discovery_warnings) =
-        batch::discover_batch_jobs(input_dir, output_dir, cli.recursive)?;
+        batch::discover_batch_jobs(input_dir, output_dir, cli.recursive, export_options.format)?;
 
     for warning in discovery_warnings {
         eprintln!("Warning: {warning}");
@@ -710,7 +774,12 @@ fn run_batch(cli: &Cli, input_dir: &Path, output_dir: &Path) -> Result<ExitCode,
         let t_img = Instant::now();
         match remover.process_with_options(&job.input_path, cli.max_side) {
             Ok(output) => {
-                if let Err(e) = save_image_atomic(&output.image, &job.output_path, cli.overwrite) {
+                if let Err(e) = export_image_to_path(
+                    &output.image,
+                    &job.output_path,
+                    &export_options,
+                    cli.overwrite,
+                ) {
                     eprintln!(
                         "[{step}/{total}] {}: failed (save error: {e})",
                         job.display_name
@@ -1018,5 +1087,106 @@ mod tests {
             Some(std::path::Path::new("./ben2_fp32.onnx"))
         )
         .is_ok());
+    }
+
+    #[test]
+    fn test_export_options_parsing_and_validation() {
+        // Default reproduces transparent PNG without crop.
+        let default_cli = Cli::parse_from(["rustmatte", "in.jpg", "-o", "out.png"]);
+        let opts = build_export_options(&default_cli).unwrap();
+        assert!(opts.is_default_transparent_png());
+        assert_eq!(opts, ExportOptions::default());
+
+        // JPEG + transparent is rejected with a friendly error.
+        let jpeg_trans = Cli::parse_from([
+            "rustmatte",
+            "in.jpg",
+            "-o",
+            "out.jpg",
+            "--format",
+            "jpeg",
+            "--background",
+            "transparent",
+        ]);
+        let err = build_export_options(&jpeg_trans).unwrap_err();
+        assert!(err.contains("JPEG does not support transparent"));
+
+        // JPEG + white + crop + padding + square + quality parses cleanly.
+        let full_jpeg = Cli::parse_from([
+            "rustmatte",
+            "in.jpg",
+            "-o",
+            "out.jpg",
+            "--format",
+            "jpeg",
+            "--background",
+            "#ffffff",
+            "--crop",
+            "--padding",
+            "10",
+            "--square",
+            "--quality",
+            "85",
+        ]);
+        let opts = build_export_options(&full_jpeg).unwrap();
+        assert_eq!(opts.format, ExportFormat::Jpeg);
+        assert_eq!(opts.background, ExportBackground::SolidRgb([255, 255, 255]));
+        assert_eq!(opts.jpeg_quality, 85);
+        let crop = opts.crop.unwrap();
+        assert!((crop.padding_percent - 10.0).abs() < 1e-6);
+        assert!(crop.square);
+
+        // --padding / --square without --crop are rejected.
+        let pad_no_crop =
+            Cli::parse_from(["rustmatte", "in.jpg", "-o", "out.png", "--padding", "5"]);
+        assert!(build_export_options(&pad_no_crop)
+            .unwrap_err()
+            .contains("--crop"));
+
+        let sq_no_crop = Cli::parse_from(["rustmatte", "in.jpg", "-o", "out.png", "--square"]);
+        assert!(build_export_options(&sq_no_crop)
+            .unwrap_err()
+            .contains("--crop"));
+
+        // --quality with webp is rejected honestly (lossless-only).
+        let webp_q = Cli::parse_from([
+            "rustmatte",
+            "in.jpg",
+            "-o",
+            "out.webp",
+            "--format",
+            "webp",
+            "--quality",
+            "80",
+        ]);
+        assert!(build_export_options(&webp_q)
+            .unwrap_err()
+            .contains("lossless-only"));
+    }
+
+    #[test]
+    fn test_cli_refuses_to_overwrite_input_jpg() {
+        let temp_dir =
+            std::env::temp_dir().join(format!("rustmatte_cli_overwrite_{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&temp_dir);
+        std::fs::create_dir_all(&temp_dir).unwrap();
+        let photo = temp_dir.join("photo.jpg");
+        std::fs::write(&photo, b"original_jpg").unwrap();
+
+        let cli = Cli::parse_from([
+            "rustmatte",
+            photo.to_str().unwrap(),
+            "-o",
+            photo.to_str().unwrap(),
+            "--format",
+            "jpeg",
+            "--background",
+            "#ffffff",
+            "--overwrite",
+        ]);
+        let err = run_single(&cli, &photo, &photo).unwrap_err();
+        assert!(err.contains("cannot be identical to input file"));
+
+        let _ = std::fs::remove_dir_all(&temp_dir);
     }
 }
