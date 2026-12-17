@@ -29,9 +29,11 @@ use rustmatte_core::model::{
 use rustmatte_core::pipeline::downscale_if_needed;
 use rustmatte_core::{
     check_disk_space, delete_cached_model, delete_partial_download, detect_available_memory_mb,
-    detect_memory_info, download_model_with_options, extract_source_host, partial_download_info,
-    recommend_model, visible_manifest_entries, DiskSpaceCheck, DownloadOptions, ExecutionProvider,
+    detect_memory_info, download_model_with_options, export_image_to_path, extract_source_host,
+    partial_download_info, recommend_model, visible_manifest_entries, CropOptions, DiskSpaceCheck,
+    DownloadOptions, ExecutionProvider, ExportBackground, ExportFormat, ExportOptions,
     ModelRecommendation, ModelTier, PhotoSubject, UsageFrequency, Warning,
+    DEFAULT_CROP_ALPHA_THRESHOLD, DEFAULT_JPEG_QUALITY,
 };
 
 use crate::settings::AppSettings;
@@ -147,6 +149,80 @@ pub struct DiagnosticInfo {
     pub tier: String,
 }
 
+#[derive(Debug, Clone, Deserialize)]
+#[serde(default)]
+pub struct ExportOptionsPayload {
+    pub format: String,
+    pub background_mode: String,
+    pub background_hex: String,
+    pub crop: bool,
+    pub padding_percent: f32,
+    pub square: bool,
+    pub jpeg_quality: u8,
+}
+
+impl Default for ExportOptionsPayload {
+    fn default() -> Self {
+        Self {
+            format: "png".to_string(),
+            background_mode: "transparent".to_string(),
+            background_hex: "#ffffff".to_string(),
+            crop: false,
+            padding_percent: 0.0,
+            square: false,
+            jpeg_quality: DEFAULT_JPEG_QUALITY,
+        }
+    }
+}
+
+impl ExportOptionsPayload {
+    pub fn to_core_options(&self) -> Result<ExportOptions, String> {
+        let format = ExportFormat::parse_str(&self.format).map_err(|e| e.to_string())?;
+        let background = if self.background_mode.eq_ignore_ascii_case("solid") {
+            ExportBackground::parse_str(&self.background_hex).map_err(|e| e.to_string())?
+        } else {
+            ExportBackground::Transparent
+        };
+        let crop = if self.crop {
+            Some(CropOptions {
+                padding_percent: self.padding_percent,
+                alpha_threshold: DEFAULT_CROP_ALPHA_THRESHOLD,
+                square: self.square,
+            })
+        } else {
+            None
+        };
+        let opts = ExportOptions {
+            format,
+            background,
+            crop,
+            jpeg_quality: self.jpeg_quality,
+            webp_lossless: true,
+        };
+        opts.validate().map_err(|e| e.to_string())?;
+        Ok(opts)
+    }
+}
+
+fn resolve_export_options(
+    payload: Option<ExportOptionsPayload>,
+    legacy_bg_hex: Option<&str>,
+) -> Result<ExportOptions, String> {
+    if let Some(p) = payload {
+        return p.to_core_options();
+    }
+    let background = match legacy_bg_hex {
+        Some(hex) => ExportBackground::parse_str(hex).map_err(|e| e.to_string())?,
+        None => ExportBackground::Transparent,
+    };
+    let opts = ExportOptions {
+        background,
+        ..Default::default()
+    };
+    opts.validate().map_err(|e| e.to_string())?;
+    Ok(opts)
+}
+
 #[derive(Debug, Deserialize)]
 pub struct ProcessImagesOptions {
     pub tier: String,
@@ -155,6 +231,8 @@ pub struct ProcessImagesOptions {
     pub refine_level: String,
     pub output_folder: Option<String>,
     pub background_hex: Option<String>,
+    #[serde(default)]
+    pub export_options: Option<ExportOptionsPayload>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -358,20 +436,14 @@ fn system_ram_mb() -> (Option<u64>, Option<u64>) {
 fn export_cutout_to_dest(
     src: &std::path::Path,
     dest: &std::path::Path,
-    bg_hex: Option<&str>,
+    options: &ExportOptions,
 ) -> Result<(), String> {
     if let Some(parent) = dest.parent() {
         std::fs::create_dir_all(parent)
             .map_err(|e| format!("Failed to create destination folder: {e}"))?;
     }
 
-    if let Some(hex) = bg_hex {
-        let img = image::open(src)
-            .map_err(|e| format!("Failed to read processed PNG for background fill: {e}"))?
-            .to_rgba8();
-        let composited = preview::composite_solid_background(&img, hex)?;
-        preview::write_full_png_atomic(dest, &composited)
-    } else {
+    if options.is_default_transparent_png() {
         let tmp = dest.with_extension("png.tmp");
         if let Err(e) = std::fs::copy(src, &tmp) {
             let _ = std::fs::remove_file(&tmp);
@@ -381,6 +453,12 @@ fn export_cutout_to_dest(
             let _ = std::fs::remove_file(&tmp);
             return Err(format!("Failed to finalize saved PNG: {e}"));
         }
+        Ok(())
+    } else {
+        let img = image::open(src)
+            .map_err(|e| format!("Failed to read processed cutout for export: {e}"))?
+            .to_rgba8();
+        export_image_to_path(&img, dest, options, true).map_err(|e| e.to_string())?;
         Ok(())
     }
 }
@@ -791,18 +869,20 @@ mod commands {
             }
         };
 
+        let export_options = resolve_export_options(
+            options.export_options.clone(),
+            options.background_hex.as_deref(),
+        )?;
+
         let batch_outputs = if let Some(ref out_dir) = resolved_out_dir {
-            Some(validation::resolve_batch_output_paths(
+            Some(validation::resolve_batch_output_paths_for_format(
                 &validated_inputs,
                 out_dir,
+                export_options.format,
             )?)
         } else {
             None
         };
-
-        if let Some(ref hex) = options.background_hex {
-            let _ = preview::parse_hex_rgb(hex)?;
-        }
 
         let (job_id, cancel_flag) = {
             let mut coord = state
@@ -829,7 +909,6 @@ mod commands {
         }
         .to_string();
         let max_side = options.max_side;
-        let bg_hex = options.background_hex.clone();
         let app_clone = app.clone();
 
         tauri::async_runtime::spawn_blocking(move || {
@@ -968,26 +1047,25 @@ mod commands {
 
                         let (width, height) = output.image.dimensions();
 
-                        let full_dest = if let Some(ref outs) = batch_outputs {
-                            outs[idx].clone()
-                        } else {
-                            preview_dir.join(format!("full_{}_{}.png", job_id, idx + 1))
-                        };
+                        // Always keep the uncropped transparent RGBA cutout in preview cache
+                        // so Save / Save all can apply any format, background, or crop change.
+                        let full_dest =
+                            preview_dir.join(format!("full_{}_{}.png", job_id, idx + 1));
+                        let mut full_write =
+                            preview::write_full_png_atomic(&full_dest, &output.image);
 
-                        let full_write = if batch_outputs.is_some() {
-                            if let Some(ref hex) = bg_hex {
-                                match preview::composite_solid_background(&output.image, hex) {
-                                    Ok(filled) => {
-                                        preview::write_full_png_atomic(&full_dest, &filled)
-                                    }
-                                    Err(e) => Err(e),
-                                }
-                            } else {
-                                preview::write_full_png_atomic(&full_dest, &output.image)
+                        if full_write.is_ok() {
+                            if let Some(ref outs) = batch_outputs {
+                                full_write = export_image_to_path(
+                                    &output.image,
+                                    &outs[idx],
+                                    &export_options,
+                                    true,
+                                )
+                                .map(|_| ())
+                                .map_err(|e| e.to_string());
                             }
-                        } else {
-                            preview::write_full_png_atomic(&full_dest, &output.image)
-                        };
+                        }
 
                         let preview_dyn = image::DynamicImage::ImageRgba8(output.image);
                         let cutout_preview =
@@ -1154,7 +1232,6 @@ mod commands {
         }
         .to_string();
         let max_side = options.max_side;
-        let bg_hex = options.background_hex.clone();
         let app_clone = app.clone();
 
         let event = tauri::async_runtime::spawn_blocking(move || {
@@ -1223,12 +1300,7 @@ mod commands {
 
             let (width, height) = output.image.dimensions();
             let full_dest = preview_dir.join(format!("retry_{}_{}.png", job_id, tier_str));
-            if let Some(ref hex) = bg_hex {
-                let filled = preview::composite_solid_background(&output.image, hex)?;
-                preview::write_full_png_atomic(&full_dest, &filled)?;
-            } else {
-                preview::write_full_png_atomic(&full_dest, &output.image)?;
-            }
+            preview::write_full_png_atomic(&full_dest, &output.image)?;
             let preview_dyn = image::DynamicImage::ImageRgba8(output.image);
             let cutout_prev_path =
                 preview::write_preview_image(&preview_dir, "cutout", &preview_dyn)?;
@@ -1289,7 +1361,9 @@ mod commands {
         destination_path: String,
         input_paths: Vec<String>,
         background_hex: Option<String>,
+        export_options: Option<ExportOptionsPayload>,
     ) -> Result<SaveSingleResult, String> {
+        let resolved_opts = resolve_export_options(export_options, background_hex.as_deref())?;
         tauri::async_runtime::spawn_blocking(move || {
             let src = std::fs::canonicalize(source_cutout_path.trim())
                 .map_err(|e| format!("Cutout file is missing or inaccessible: {e}"))?;
@@ -1298,9 +1372,13 @@ mod commands {
             }
 
             let input_bufs: Vec<PathBuf> = input_paths.into_iter().map(PathBuf::from).collect();
-            let dest = validation::validate_save_destination(&destination_path, &input_bufs)?;
+            let dest = validation::validate_save_destination_for_format(
+                &destination_path,
+                &input_bufs,
+                resolved_opts.format,
+            )?;
 
-            export_cutout_to_dest(&src, &dest, background_hex.as_deref())?;
+            export_cutout_to_dest(&src, &dest, &resolved_opts)?;
             let path = dest.to_string_lossy().to_string();
             let display_path = validation::format_display_path(&path);
             Ok(SaveSingleResult { path, display_path })
@@ -1314,10 +1392,12 @@ mod commands {
         items: Vec<SaveAllItem>,
         output_dir: String,
         background_hex: Option<String>,
+        export_options: Option<ExportOptionsPayload>,
     ) -> Result<SaveAllResult, String> {
         if items.is_empty() {
             return Err("No completed cutouts to save".to_string());
         }
+        let resolved_opts = resolve_export_options(export_options, background_hex.as_deref())?;
 
         tauri::async_runtime::spawn_blocking(move || {
             let dir = validation::validate_output_dir(&output_dir)?;
@@ -1332,10 +1412,14 @@ mod commands {
                 sources.push(src_canon);
             }
 
-            let destinations = validation::resolve_batch_output_paths(&input_bufs, &dir)?;
+            let destinations = validation::resolve_batch_output_paths_for_format(
+                &input_bufs,
+                &dir,
+                resolved_opts.format,
+            )?;
             let mut saved_count = 0usize;
             for (src, dest) in sources.iter().zip(destinations.iter()) {
-                export_cutout_to_dest(src, dest, background_hex.as_deref())?;
+                export_cutout_to_dest(src, dest, &resolved_opts)?;
                 saved_count += 1;
             }
 

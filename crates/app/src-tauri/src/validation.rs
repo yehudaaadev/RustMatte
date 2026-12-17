@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 use serde::Serialize;
 
+use rustmatte_core::{format_output_filename, ExportFormat};
+
 const SUPPORTED_EXTENSIONS: &[&str] = rustmatte_core::decode::SUPPORTED_EXTENSIONS;
 
 /// Strips Windows extended-length verbatim prefixes (`\\?\C:\...`, `\\?\UNC\...`) for UI display only.
@@ -209,22 +211,29 @@ pub fn validate_output_dir(raw: &str) -> Result<PathBuf, String> {
     Ok(path)
 }
 
-/// Validates a save destination PNG path and ensures it never overwrites any input file.
-pub fn validate_save_destination(raw: &str, input_paths: &[PathBuf]) -> Result<PathBuf, String> {
+/// Validates a save destination path for the chosen export format and ensures it never overwrites any input file.
+pub fn validate_save_destination_for_format(
+    raw: &str,
+    input_paths: &[PathBuf],
+    format: ExportFormat,
+) -> Result<PathBuf, String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return Err("Destination path must not be empty".to_string());
     }
 
     let mut dest = PathBuf::from(trimmed);
-    if dest
+    let current_ext = dest
         .extension()
         .and_then(|s| s.to_str())
-        .map(|s| s.to_ascii_lowercase())
-        .as_deref()
-        != Some("png")
-    {
-        dest.set_extension("png");
+        .map(|s| s.to_ascii_lowercase());
+    let ext_matches = match format {
+        ExportFormat::Png => current_ext.as_deref() == Some("png"),
+        ExportFormat::Jpeg => matches!(current_ext.as_deref(), Some("jpg" | "jpeg")),
+        ExportFormat::WebP => current_ext.as_deref() == Some("webp"),
+    };
+    if !ext_matches {
+        dest.set_extension(format.extension());
     }
 
     let normalized_dest = normalize_target_path(&dest)?;
@@ -239,11 +248,12 @@ pub fn validate_save_destination(raw: &str, input_paths: &[PathBuf]) -> Result<P
     Ok(normalized_dest)
 }
 
-/// Computes deterministic PNG output paths for a batch of canonical input files.
-/// Colliding stems (e.g. `photo.jpg` and `photo.png`) resolve to `<stem>_<ext>.png`.
-pub fn resolve_batch_output_paths(
+/// Computes deterministic output paths for a batch of canonical input files in the chosen format.
+/// Colliding stems (e.g. `photo.jpg` and `photo.png`) resolve to `<stem>_<ext>.<newext>`.
+pub fn resolve_batch_output_paths_for_format(
     inputs: &[PathBuf],
     out_dir: &Path,
+    format: ExportFormat,
 ) -> Result<Vec<PathBuf>, String> {
     let mut stem_counts: HashMap<String, usize> = HashMap::new();
     for input in inputs {
@@ -261,26 +271,19 @@ pub fn resolve_batch_output_paths(
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("output");
-        let ext = input
-            .extension()
-            .and_then(|s| s.to_str())
-            .unwrap_or("img")
-            .to_ascii_lowercase();
+        let ext = input.extension().and_then(|s| s.to_str()).unwrap_or("img");
 
-        let filename = if stem_counts
+        let colliding = stem_counts
             .get(&stem.to_ascii_lowercase())
             .copied()
             .unwrap_or(0)
-            > 1
-        {
-            format!("{stem}_{ext}.png")
-        } else {
-            format!("{stem}.png")
-        };
+            > 1;
+        let filename = format_output_filename(stem, ext, colliding, format);
 
         let candidate = out_dir.join(filename);
         let normalized = normalize_target_path(&candidate)?;
-        if paths_equal(&normalized, input) {
+        let canonical_input = std::fs::canonicalize(input).unwrap_or_else(|_| input.clone());
+        if paths_equal(&normalized, &canonical_input) {
             return Err(format!(
                 "Refusing to write output '{}' on top of input file",
                 normalized.display()
@@ -416,12 +419,20 @@ mod tests {
         std::fs::write(&input, b"png").unwrap();
         let canonical = std::fs::canonicalize(&input).unwrap();
 
-        let err =
-            validate_save_destination(input.to_str().unwrap(), std::slice::from_ref(&canonical));
+        let err = validate_save_destination_for_format(
+            input.to_str().unwrap(),
+            std::slice::from_ref(&canonical),
+            ExportFormat::Png,
+        );
         assert!(err.is_err());
 
         let safe = dir.join("sample_cutout.png");
-        assert!(validate_save_destination(safe.to_str().unwrap(), &[canonical]).is_ok());
+        assert!(validate_save_destination_for_format(
+            safe.to_str().unwrap(),
+            &[canonical],
+            ExportFormat::Png,
+        )
+        .is_ok());
 
         let _ = std::fs::remove_dir_all(&dir);
     }
@@ -444,10 +455,61 @@ mod tests {
         let out_dir = dir.join("out");
         std::fs::create_dir_all(&out_dir).unwrap();
 
-        let outs = resolve_batch_output_paths(&inputs, &out_dir).unwrap();
+        let outs =
+            resolve_batch_output_paths_for_format(&inputs, &out_dir, ExportFormat::Png).unwrap();
         assert_eq!(outs[0].file_name().unwrap(), "hero_jpg.png");
         assert_eq!(outs[1].file_name().unwrap(), "hero_png.png");
         assert_eq!(outs[2].file_name().unwrap(), "unique.png");
+
+        let jpg_outs =
+            resolve_batch_output_paths_for_format(&inputs, &out_dir, ExportFormat::Jpeg).unwrap();
+        assert_eq!(jpg_outs[0].file_name().unwrap(), "hero_jpg.jpg");
+        assert_eq!(jpg_outs[1].file_name().unwrap(), "hero_png.jpg");
+        assert_eq!(jpg_outs[2].file_name().unwrap(), "unique.jpg");
+
+        let webp_outs =
+            resolve_batch_output_paths_for_format(&inputs, &out_dir, ExportFormat::WebP).unwrap();
+        assert_eq!(webp_outs[0].file_name().unwrap(), "hero_jpg.webp");
+        assert_eq!(webp_outs[2].file_name().unwrap(), "unique.webp");
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn refuses_to_overwrite_input_jpg_in_single_and_batch_export() {
+        let dir = make_temp_dir("overwrite_jpg");
+        let photo = dir.join("photo.jpg");
+        std::fs::write(&photo, b"jpg").unwrap();
+        let canonical = std::fs::canonicalize(&photo).unwrap();
+
+        // Single save destination collision: photo.jpg -> photo.jpg
+        let single_err = validate_save_destination_for_format(
+            photo.to_str().unwrap(),
+            std::slice::from_ref(&canonical),
+            ExportFormat::Jpeg,
+        );
+        assert!(single_err.is_err());
+        assert!(single_err
+            .unwrap_err()
+            .contains("Refusing to overwrite an input image file"));
+
+        // Batch save destination collision when output folder == input folder: photo.jpg -> photo.jpg
+        let batch_err = resolve_batch_output_paths_for_format(
+            std::slice::from_ref(&canonical),
+            &dir,
+            ExportFormat::Jpeg,
+        );
+        assert!(batch_err.is_err());
+        assert!(batch_err.unwrap_err().contains("on top of input file"));
+
+        // Saving to a different filename or subfolder succeeds
+        let safe = dir.join("photo_cutout.jpg");
+        assert!(validate_save_destination_for_format(
+            safe.to_str().unwrap(),
+            &[canonical],
+            ExportFormat::Jpeg,
+        )
+        .is_ok());
 
         let _ = std::fs::remove_dir_all(&dir);
     }
