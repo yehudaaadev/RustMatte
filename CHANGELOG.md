@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-17
+
+### Security
+- Bumped pinned `serde_json` from `1.0.154` to `1.0.157`, resolving `RUSTSEC-2026-0649`, `RUSTSEC-2026-0650`, and `RUSTSEC-2026-0659`.
+
 ### Added
 - **Export Options (Core, CLI, Desktop App)**:
   - Output formats: PNG (lossless, default), JPEG (lossy with `--quality 1..100`, default `90`, requires solid background), and lossless WebP (VP8L via pure-Rust `image 0.25.10` / `image-webp 0.2.4`; zero new dependencies).
