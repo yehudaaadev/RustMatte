@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use image::imageops::FilterType;
-use image::{DynamicImage, GenericImageView, ImageFormat, Rgba, RgbaImage};
+use image::{DynamicImage, GenericImageView, ImageFormat, RgbaImage};
 
 pub const MAX_PREVIEW_SIDE: u32 = 1600;
 pub const DEFAULT_CACHE_MAX_BYTES: u64 = 128 * 1024 * 1024;
@@ -29,28 +29,6 @@ pub fn parse_hex_rgb(hex: &str) -> Result<[u8; 3], String> {
     let b = u8::from_str_radix(&trimmed[5..7], 16)
         .map_err(|_| format!("Invalid blue channel in '{trimmed}'"))?;
     Ok([r, g, b])
-}
-
-/// Composites an RGBA cutout over a solid `#RRGGBB` background color.
-pub fn composite_solid_background(rgba: &RgbaImage, hex: &str) -> Result<RgbaImage, String> {
-    let [bg_r, bg_g, bg_b] = parse_hex_rgb(hex)?;
-    let (w, h) = rgba.dimensions();
-    let mut out = RgbaImage::new(w, h);
-    for (x, y, px) in rgba.enumerate_pixels() {
-        let a = px[3] as f32 / 255.0;
-        let inv = 1.0 - a;
-        let r = (px[0] as f32 * a + bg_r as f32 * inv)
-            .round()
-            .clamp(0.0, 255.0) as u8;
-        let g = (px[1] as f32 * a + bg_g as f32 * inv)
-            .round()
-            .clamp(0.0, 255.0) as u8;
-        let b = (px[2] as f32 * a + bg_b as f32 * inv)
-            .round()
-            .clamp(0.0, 255.0) as u8;
-        out.put_pixel(x, y, Rgba([r, g, b, 255]));
-    }
-    Ok(out)
 }
 
 /// Downscales an image if either side exceeds `max_side`, preserving aspect ratio.
@@ -218,17 +196,6 @@ mod tests {
         let small = DynamicImage::ImageRgba8(RgbaImage::new(800, 600));
         let unchanged = downscale_for_preview(&small, MAX_PREVIEW_SIDE);
         assert_eq!(unchanged.dimensions(), (800, 600));
-    }
-
-    #[test]
-    fn composites_solid_background_color_accurately() {
-        let mut img = RgbaImage::new(2, 1);
-        img.put_pixel(0, 0, Rgba([0, 0, 0, 0]));
-        img.put_pixel(1, 0, Rgba([200, 100, 50, 255]));
-        let out = composite_solid_background(&img, "#ff0080").unwrap();
-        assert_eq!(out.get_pixel(0, 0), &Rgba([255, 0, 128, 255]));
-        assert_eq!(out.get_pixel(1, 0), &Rgba([200, 100, 50, 255]));
-        assert!(composite_solid_background(&img, "bad").is_err());
     }
 
     #[test]

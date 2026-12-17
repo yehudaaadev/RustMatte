@@ -82,6 +82,11 @@
   let maxSide = $state<number | null>(null);
   let backgroundMode = $state<BgMode>("transparent");
   let backgroundHex = $state("#ffffff");
+  let exportFormat = $state<"png" | "jpeg" | "webp">("png");
+  let exportCrop = $state(false);
+  let exportPaddingPercent = $state(0);
+  let exportSquare = $state(false);
+  let exportJpegQuality = $state(90);
   let outputFolder = $state<string | null>(null);
   let neverUseNetwork = $state(false);
   let wizardCompleted = $state(false);
@@ -219,6 +224,23 @@
         backgroundMode =
           saved.background_mode === "solid" ? "solid" : "transparent";
         backgroundHex = saved.background_hex || "#ffffff";
+        exportFormat =
+          saved.export_format === "jpeg" || saved.export_format === "webp"
+            ? saved.export_format
+            : "png";
+        if (exportFormat === "jpeg" && backgroundMode === "transparent") {
+          backgroundMode = "solid";
+        }
+        exportCrop = Boolean(saved.export_crop);
+        exportPaddingPercent = Math.min(
+          100,
+          Math.max(0, Number(saved.export_padding_percent ?? 0) || 0)
+        );
+        exportSquare = Boolean(saved.export_square);
+        exportJpegQuality = Math.min(
+          100,
+          Math.max(1, Number(saved.export_jpeg_quality ?? 90) || 90)
+        );
         outputFolder = saved.output_folder ?? null;
         neverUseNetwork = Boolean(saved.never_use_network);
         wizardCompleted = Boolean(saved.wizard_completed);
@@ -339,6 +361,11 @@
       max_side: maxSide,
       background_mode: backgroundMode,
       background_hex: backgroundHex,
+      export_format: exportFormat,
+      export_crop: exportCrop,
+      export_padding_percent: exportPaddingPercent,
+      export_square: exportSquare,
+      export_jpeg_quality: exportJpegQuality,
       never_use_network: neverUseNetwork,
       wizard_completed: wizardCompleted,
       wizard_version: wizardVersion,
@@ -565,6 +592,27 @@
     await refreshModelStatus();
   }
 
+  function buildExportOptionsPayload() {
+    const effectiveBgMode =
+      exportFormat === "jpeg" ? "solid" : backgroundMode;
+    return {
+      format: exportFormat,
+      background_mode: effectiveBgMode,
+      background_hex: backgroundHex,
+      crop: exportCrop,
+      padding_percent: exportPaddingPercent,
+      square: exportCrop ? exportSquare : false,
+      jpeg_quality: exportJpegQuality,
+    };
+  }
+
+  function selectExportFormat(fmt: "png" | "jpeg" | "webp") {
+    exportFormat = fmt;
+    if (fmt === "jpeg" && backgroundMode === "transparent") {
+      backgroundMode = "solid";
+    }
+  }
+
   async function runRemoveBackground() {
     if (isBusy || qState.items.length === 0) return;
     await refreshModelStatus();
@@ -588,6 +636,7 @@
           refine_level: refineLevel,
           output_folder: outputFolder,
           background_hex: backgroundMode === "solid" ? backgroundHex : null,
+          export_options: buildExportOptionsPayload(),
         },
       });
     } catch (e) {
@@ -615,10 +664,22 @@
     activeError = null;
     try {
       const stem = selectedItem.name.replace(/\.[^.]+$/, "");
+      const ext =
+        exportFormat === "jpeg"
+          ? "jpg"
+          : exportFormat === "webp"
+          ? "webp"
+          : "png";
+      const filter =
+        exportFormat === "jpeg"
+          ? { name: t.filterJpegImage, extensions: ["jpg", "jpeg"] }
+          : exportFormat === "webp"
+          ? { name: t.filterWebpImage, extensions: ["webp"] }
+          : { name: t.filterPngImage, extensions: ["png"] };
       const dest = await save({
-        title: t.dialogSavePngTitle,
-        defaultPath: `${stem}_cutout.png`,
-        filters: [{ name: t.filterPngImage, extensions: ["png"] }],
+        title: t.dialogSaveCutoutTitle,
+        defaultPath: `${stem}_cutout.${ext}`,
+        filters: [filter],
       });
       if (!dest) return;
 
@@ -629,6 +690,7 @@
           destinationPath: dest,
           inputPaths: [selectedItem.path],
           backgroundHex: backgroundMode === "solid" ? backgroundHex : null,
+          exportOptions: buildExportOptionsPayload(),
         }
       );
       statusBanner = {
@@ -670,6 +732,7 @@
         })),
         outputDir: targetDir,
         backgroundHex: backgroundMode === "solid" ? backgroundHex : null,
+        exportOptions: buildExportOptionsPayload(),
       });
       qState = {
         ...qState,
@@ -1468,11 +1531,61 @@
             </div>
 
             <div class="field">
+              <span class="field-label">{t.exportFormatLabel}</span>
+              <div class="segmented">
+                <button
+                  type="button"
+                  class="seg-btn {exportFormat === 'png' ? 'active' : ''}"
+                  onclick={() => selectExportFormat("png")}
+                >
+                  {t.exportFormatPng}
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn {exportFormat === 'jpeg' ? 'active' : ''}"
+                  onclick={() => selectExportFormat("jpeg")}
+                >
+                  {t.exportFormatJpeg}
+                </button>
+                <button
+                  type="button"
+                  class="seg-btn {exportFormat === 'webp' ? 'active' : ''}"
+                  onclick={() => selectExportFormat("webp")}
+                >
+                  {t.exportFormatWebp}
+                </button>
+              </div>
+              {#if exportFormat === "jpeg"}
+                <p class="field-help">{t.exportJpegBgHint}</p>
+              {/if}
+            </div>
+
+            {#if exportFormat === "jpeg"}
+              <div class="field">
+                <div class="range-header">
+                  <label for="jpeg-quality-range">{t.exportQualityLabel}</label>
+                  <span class="range-value">{exportJpegQuality}%</span>
+                </div>
+                <input
+                  id="jpeg-quality-range"
+                  type="range"
+                  min="1"
+                  max="100"
+                  step="1"
+                  bind:value={exportJpegQuality}
+                />
+              </div>
+            {:else if exportFormat === "webp"}
+              <p class="field-help">{t.exportWebpLosslessNote}</p>
+            {/if}
+
+            <div class="field">
               <span class="field-label">{t.backgroundLabel}</span>
               <div class="segmented">
                 <button
                   type="button"
                   class="seg-btn {backgroundMode === 'transparent' ? 'active' : ''}"
+                  disabled={exportFormat === "jpeg"}
                   onclick={() => (backgroundMode = "transparent")}
                 >
                   {t.bgTransparent}
@@ -1488,7 +1601,54 @@
               {#if backgroundMode === "solid"}
                 <div class="color-row">
                   <label for="bg-color-picker">{t.bgColorPickerLabel}</label>
-                  <input id="bg-color-picker" type="color" bind:value={backgroundHex} />
+                  <div class="color-controls">
+                    <button
+                      type="button"
+                      class="color-chip {backgroundHex.toLowerCase() === '#ffffff' ? 'active' : ''}"
+                      onclick={() => (backgroundHex = "#ffffff")}
+                      title="#ffffff"
+                    >
+                      <span class="chip-swatch" style="background: #ffffff;"></span>
+                      {t.bgChipWhite}
+                    </button>
+                    <button
+                      type="button"
+                      class="color-chip {backgroundHex.toLowerCase() === '#000000' ? 'active' : ''}"
+                      onclick={() => (backgroundHex = "#000000")}
+                      title="#000000"
+                    >
+                      <span class="chip-swatch" style="background: #000000;"></span>
+                      {t.bgChipBlack}
+                    </button>
+                    <input id="bg-color-picker" type="color" bind:value={backgroundHex} />
+                  </div>
+                </div>
+              {/if}
+            </div>
+
+            <div class="field">
+              <label class="checkbox-row">
+                <input type="checkbox" bind:checked={exportCrop} />
+                <span>{t.exportCropLabel}</span>
+              </label>
+              {#if exportCrop}
+                <div class="crop-subcontrols">
+                  <div class="range-header">
+                    <label for="export-padding-range">{t.exportPaddingLabel}</label>
+                    <span class="range-value">{exportPaddingPercent}%</span>
+                  </div>
+                  <input
+                    id="export-padding-range"
+                    type="range"
+                    min="0"
+                    max="50"
+                    step="1"
+                    bind:value={exportPaddingPercent}
+                  />
+                  <label class="checkbox-row">
+                    <input type="checkbox" bind:checked={exportSquare} />
+                    <span>{t.exportSquareLabel}</span>
+                  </label>
                 </div>
               {/if}
             </div>
@@ -2213,6 +2373,68 @@
     font-size: 12px;
     color: var(--text-secondary);
     line-height: 1.4;
+  }
+
+  .range-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+  }
+
+  .range-value {
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+
+  .color-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .color-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    font-size: 12px;
+    border-radius: var(--radius-control);
+    border: 1px solid var(--border);
+    background: var(--surface-subtle, transparent);
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .color-chip.active {
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .chip-swatch {
+    width: 11px;
+    height: 11px;
+    border-radius: 2px;
+    border: 1px solid var(--border);
+    display: inline-block;
+  }
+
+  .checkbox-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .crop-subcontrols {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-left: 4px;
+    margin-top: 4px;
   }
 
   .small {

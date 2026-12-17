@@ -229,3 +229,9 @@ Format:
 - Symptom: `.github/workflows/release.yml` (`verify-ci`) checks `[.workflow_runs[] | select(.conclusion=="success")] | length >= 1` across the last 10 CI runs for `head_sha`.
 - Cause: Any prior successful run on the tagged SHA satisfies `length >= 1` even if a subsequent run on the same SHA (e.g., after a new RustSec advisory or manual re-run) failed or is still in progress.
 - Fix or avoidance: Check only the latest run (`.workflow_runs[0]`) and require both `.status == "completed"` and `.conclusion == "success"`.
+
+### P-037: JPEG Export Input Overwrite (`photo.jpg` -> `photo.jpg`) & Lossless-Only WebP
+- Date: 2026-12-17
+- Symptom: When output format is JPEG, writing to the input folder or picking the source path can collide with `photo.jpg`; separately, `image 0.25.10` (`image-webp 0.2.4`) only supports lossless VP8L WebP with no quality parameter, and pre-compositing `full_cutout_path` in the desktop preview cache destroys alpha for subsequent Save/Save all re-exports.
+- Fix or avoidance: Enforce canonicalized same-file overwrite protection (`paths_refer_to_same_file` / `validate_save_destination_for_format` / `resolve_batch_output_paths_for_format`) across PNG, JPEG, and WebP in both CLI and Desktop App; always store the uncropped transparent RGBA cutout in `preview_dir` and apply `ExportOptions` at export time; document lossless-only WebP honestly and reject `--quality` for WebP.
+- ICC note: `image::DynamicImage::from_decoder` does not apply ICC color profiles and outputs strip EXIF/ICC by default; wide-gamut inputs (Display P3/Adobe RGB) are treated as sRGB.

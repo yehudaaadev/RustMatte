@@ -285,6 +285,13 @@ Format:
 - Reason: Owner rule states a `v1.2.1` release is prepared only if there are code or dependency changes. When the owner merges Dependabot PR #14 (`serde_json 1.0.157`, fixing 3 RustSec advisories), a patch release (`v1.2.1`) or inclusion in the next feature release can be decided then.
 - Alternatives considered: Bumping `serde_json` directly on `hygiene-v1.2.1` and cutting `v1.2.1` (rejected: duplicates open Dependabot PR #14 and exceeds read-only PR audit instructions).
 
+### D-041: Phase B Export Options — Lossless WebP Only (Zero New Crates), Strict JPEG Validation, Straight-Alpha Compositing, Threshold 16
+- Date: 2026-12-17
+- Decision: Implement post-pipeline export in `crates/core/src/export.rs` using pinned `image 0.25.10` with zero new dependencies: PNG (lossless), JPEG (lossy `quality 1..=100`, default `90`), and WebP (lossless VP8L only via `image-webp 0.2.4`). Reject `JPEG + transparent` and `--quality` on PNG/WebP with friendly typed errors. Use default crop alpha threshold `16` (`alpha > 16`, matching `refine_mask_guided`'s `0.06` haze floor), straight-alpha Porter-Duff Source-Over compositing on defringed RGB, crop-before-composite to avoid full-size copies, and strip EXIF/ICC metadata by default without color-space conversion.
+- Status: accepted
+- Reason: Owner requires no new dependencies without approval (especially C libraries like `libwebp`). Explicit rejection of `JPEG + transparent` avoids silent background surprises. Threshold `16` ignores residual low-alpha haze while keeping fine hair strands. Straight-alpha compositing preserves defringed edge colors without dark/light fringes.
+- Alternatives considered: Adding `webp` / `libwebp-sys` C dependency for lossy WebP (deferred pending owner decision); silently defaulting JPEG transparency to white (rejected for CLI clarity; Desktop UI auto-switches to solid color when JPEG is chosen while backend still validates).
+
 ---
 
 ## Superseded Decisions

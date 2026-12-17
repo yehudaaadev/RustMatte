@@ -55,6 +55,22 @@ export interface Translations {
   bgTransparent: string;
   bgSolid: string;
   bgColorPickerLabel: string;
+  bgChipWhite: string;
+  bgChipBlack: string;
+
+  exportFormatLabel: string;
+  exportFormatPng: string;
+  exportFormatJpeg: string;
+  exportFormatWebp: string;
+  exportJpegBgHint: string;
+  exportCropLabel: string;
+  exportPaddingLabel: string;
+  exportSquareLabel: string;
+  exportQualityLabel: string;
+  exportWebpLosslessNote: string;
+  filterJpegImage: string;
+  filterWebpImage: string;
+  dialogSaveCutoutTitle: string;
 
   outputFolderLabel: string;
   outputFolderAuto: string;
@@ -344,10 +360,26 @@ export const dictionaries: Record<Lang, Translations> = {
     maxSide1024: "Max 1024 px (saves RAM)",
     maxSide512: "Max 512 px",
 
-    backgroundLabel: "Background (PNG Export)",
+    backgroundLabel: "Background",
     bgTransparent: "Transparent",
     bgSolid: "Solid Color",
     bgColorPickerLabel: "Background color",
+    bgChipWhite: "White",
+    bgChipBlack: "Black",
+
+    exportFormatLabel: "Export Format",
+    exportFormatPng: "PNG",
+    exportFormatJpeg: "JPEG",
+    exportFormatWebp: "WebP",
+    exportJpegBgHint: "JPEG requires a solid background.",
+    exportCropLabel: "Crop to subject",
+    exportPaddingLabel: "Padding",
+    exportSquareLabel: "Square canvas",
+    exportQualityLabel: "JPEG quality",
+    exportWebpLosslessNote: "WebP uses lossless encoding (no quality slider).",
+    filterJpegImage: "JPEG Image",
+    filterWebpImage: "WebP Image",
+    dialogSaveCutoutTitle: "Save Cutout",
 
     outputFolderLabel: "Output Folder",
     outputFolderAuto: "Default (rustmatte-output next to photos)",
@@ -654,10 +686,26 @@ export const dictionaries: Record<Lang, Translations> = {
     maxSide1024: "Maksimal 1024 px (hemat RAM)",
     maxSide512: "Maksimal 512 px",
 
-    backgroundLabel: "Latar Belakang (Ekspor PNG)",
+    backgroundLabel: "Latar Belakang",
     bgTransparent: "Transparan",
     bgSolid: "Warna Polos",
     bgColorPickerLabel: "Pilih warna latar",
+    bgChipWhite: "Putih",
+    bgChipBlack: "Hitam",
+
+    exportFormatLabel: "Format Ekspor",
+    exportFormatPng: "PNG",
+    exportFormatJpeg: "JPEG",
+    exportFormatWebp: "WebP",
+    exportJpegBgHint: "JPEG memerlukan latar warna polos.",
+    exportCropLabel: "Potong pas ke objek",
+    exportPaddingLabel: "Jarak tepi",
+    exportSquareLabel: "Kanvas persegi",
+    exportQualityLabel: "Kualitas JPEG",
+    exportWebpLosslessNote: "WebP menggunakan kompresi lossless (tanpa pengatur kualitas).",
+    filterJpegImage: "Gambar JPEG",
+    filterWebpImage: "Gambar WebP",
+    dialogSaveCutoutTitle: "Simpan Hasil",
 
     outputFolderLabel: "Folder Simpan",
     outputFolderAuto: "Bawaan (rustmatte-output di sebelah foto)",

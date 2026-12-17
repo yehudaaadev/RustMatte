@@ -198,3 +198,15 @@ Rule: Only the owner approves moving to the next phase. Never mark a phase done 
 
 ### v3.0 Scope
 - [ ] Android version (after desktop application is complete and stabilized).
+
+---
+
+## Phase B — Export Options (`feature-export-options`, 2026-12-17)
+
+- [x] Verify `image 0.25.10` capabilities (PNG lossless, JPEG lossy `1..=100`, WebP lossless-only VP8L via `image-webp 0.2.4`; zero new dependencies).
+- [x] Implement `crates/core/src/export.rs` (`ExportOptions`, `ExportFormat`, `ExportBackground`, `CropOptions`, bounding box with threshold `16`, padding clamp, square extension, empty-subject error, straight-alpha defringed compositing, crop-before-encode, EXIF/ICC stripping, deterministic collision naming, same-file overwrite check).
+- [x] Add CLI flags (`--format`, `--background`, `--crop`, `--padding`, `--square`, `--quality`), validation, overwrite protection (`photo.jpg` -> `photo.jpg`), and SHA-256 bit-for-bit parity proof on 3 fixtures x 2 tiers.
+- [x] Add Desktop App Advanced export controls (format selector, background + White/Black chips, crop/padding/square, JPEG quality slider / WebP lossless note), settings persistence, Save/Save all integration, and EN/ID i18n parity.
+- [x] Add unit & integration tests (CI without model files) + `#[ignore]` real-model smoke test.
+- [x] Generate gitignored owner review contact sheet (`bench/out/export/index.html`) and measure release speed/peak memory.
+- [x] Update README, CHANGELOG, ARCHITECTURE, DECISIONS, PITFALLS, TASKS, PROJECT_STATE.

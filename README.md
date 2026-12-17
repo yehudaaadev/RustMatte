@@ -104,11 +104,17 @@ sha256sum -c SHA256SUMS.txt --ignore-missing
 # Single image (Quality tier default: BiRefNet Lite 512, ~3.0 s median total on measured i5-10400 CPU)
 rustmatte photo.jpg -o cutout.png
 
+# E-commerce white-background JPEG with tight subject crop, 10% padding, square canvas, quality 90
+rustmatte product.jpg -o listing.jpg --format jpeg --background #ffffff --crop --padding 10 --square --quality 90
+
+# Lossless WebP with transparent background
+rustmatte product.jpg -o cutout.webp --format webp --background transparent
+
 # Fast tier (U-2-Netp, ~0.33 s median total across 12 fixtures on measured i5-10400 CPU)
 rustmatte product.jpg -o cutout.png --tier fast
 
-# Folder batch mode (outputs to ./rustmatte-output by default)
-rustmatte ./photos/ --out ./photos-cutouts/ --recursive --skip-existing
+# Folder batch mode (outputs to ./rustmatte-output by default; format extension & collision naming apply)
+rustmatte ./photos/ --out ./photos-cutouts/ --format jpeg --background #ffffff --crop --padding 10 --square --recursive --skip-existing
 
 # Early downscaling for very large images (saves RAM and post-processing time)
 rustmatte large_photo.jpg -o cutout.png --max-side 1024
@@ -123,6 +129,13 @@ rustmatte models verify
 rustmatte models delete --tier fast --yes
 ```
 
+### Export Limits, EXIF, and Color Management (ICC)
+
+- **Formats:** `png` (lossless, default), `jpeg` (lossy, `--quality 1..100`, default `90`, requires a solid `--background` color), and `webp` (**lossless VP8L only** via the built-in pure-Rust encoder; `--quality` is rejected for WebP and PNG). Lossless WebP is smaller than PNG on tested fixtures (~21–46% smaller), but larger than lossy JPEG.
+- **Overwrite safety:** RustMatte refuses to overwrite an input image (including `photo.jpg` -> `photo.jpg` when exporting JPEG).
+- **EXIF metadata:** EXIF orientation is applied during decoding; all other EXIF metadata is stripped from exported files by default.
+- **ICC profiles (color management):** Embedded ICC profiles are **not** converted during decode and are stripped on export. Wide-gamut inputs (for example Display P3 or Adobe RGB) are processed as raw RGB values and written without an ICC profile (treated as sRGB).
+
 ### CLI Exit Codes
 
 - `0` — All operations succeeded (processed or skipped cleanly).
@@ -135,7 +148,7 @@ rustmatte models delete --tier fast --yes
 
 Native desktop app built with **Tauri 2** and **Svelte 5**:
 
-- **Single-screen workflow:** drop photos or a folder (or browse), windowed thumbnail queue, pan/zoom Before/After comparison slider on checkerboard or solid color preview, export transparent or solid-background PNGs (`Save` / `Save all`).
+- **Single-screen workflow:** drop photos or a folder (or browse), windowed thumbnail queue, pan/zoom Before/After comparison slider on checkerboard or solid color preview, and export options in Advanced (PNG, JPEG with quality slider, lossless WebP; transparent or solid background with White/Black quick chips; crop to subject with padding and optional square canvas) used by `Save` and `Save all`.
 - **First-run & offline guarantee:** explains the one-time model download (file name, size, source host, license) with **Download**, **Choose a file I already have** (SHA-256 verified local `.onnx` import), **Cancel**, **Retry**, and a **Never use the network** lock in Options.
 - **Transparency & accessibility:** **About & Licenses** dialog reading shipped [MODELS.md](MODELS.md) and [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) plus **Copy diagnostic info** (zero file paths); English & Indonesian; System / Light / Dark themes; keyboard shortcuts.
 

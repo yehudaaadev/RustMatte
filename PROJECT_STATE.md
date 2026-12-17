@@ -1,21 +1,18 @@
 # RustMatte Project State
 
 ## Current Phase
-Post-v1.2.0 Maintenance — **v1.2.x Hygiene Audit** (branch `hygiene-v1.2.1`, local only, session 2026-12-17). Documentation synced with published `v1.2.0`; HEIC/RAW local-only fixture provenance documented; GitHub state, Dependabot PRs (#11–#15), release CI guard, and Windows code signing options audited. **No v1.2.1 release needed from this branch** (documentation-only changes).
+Phase B — **Export Options** + **v1.2.x Hygiene Audit** merged into `main` (2026-12-17). Implemented PNG/JPEG/lossless-WebP export, solid-background straight-alpha compositing, subject-bounds crop + padding + optional square canvas, format-aware collision naming, and `photo.jpg` overwrite protection across `crates/core`, `crates/cli`, and `crates/app` with zero new dependencies; documentation synced with `v1.2.0` and local-only HEIC/RAW fixture provenance recorded.
 
-## Last Session Summary (2026-12-17 — hygiene-v1.2.1)
-- **Toolchain & quality gates (Windows 11 Pro, i5-10400, 16 GB RAM, Rust 1.98.1, VS 2022 BuildTools `vcvars64.bat`)**:
-  - `cargo fmt --all -- --check`: PASS.
-  - `cargo clippy --workspace --all-targets -j 2 -- -D warnings`: PASS (note: `-j 2` required on Windows MSVC to avoid `0xc0000409`).
-  - `cargo test --workspace -j 2`: PASS (`84 passed, 0 failed, 2 ignored` across workspace unit/integration suites).
-  - `cargo deny check licenses advisories`: `licenses ok`, **`advisories FAILED`** due to 3 RustSec vulnerabilities in pinned `serde_json =1.0.154` (`RUSTSEC-2026-0649`, `RUSTSEC-2026-0650`, `RUSTSEC-2026-0659`, all fixed in `1.0.157` / PR #14) plus yanked warnings (`pin-project-lite`, `serde 1.0.229`).
-  - Frontend (`crates/app`): `npm test` (`12/12`), `npm run check` (`0 errors, 0 warnings`), `npm run build` (`vite 8.3.8`) all PASS.
-  - Supported Windows release builds: `cargo build --release -j 2 --bin rustmatte` PASS (`4m 13s`); `npx tauri build --bundles nsis` (`CARGO_BUILD_JOBS=2`) PASS (`5m 52s`, `RustMatte_1.2.0_x64-setup.exe`, `9.96 MiB`).
+## Last Session Summary (2026-12-17 — feature-export-options)
+- **Capability check (`image 0.25.10`)**: PNG lossless, JPEG lossy (`quality 1..=100`), WebP lossless-only VP8L (`image-webp 0.2.4`). Zero new crates added.
+- **Core (`crates/core/src/export.rs`)**: `ExportOptions`, `ExportFormat`, `ExportBackground`, `CropOptions` (default `alpha_threshold = 16`), crop-before-composite, straight-alpha defringed compositing, EXIF/ICC stripping, deterministic `<stem>_<ext>.<newext>`, same-file overwrite guard.
+- **CLI (`crates/cli`)**: `--format png|jpeg|webp`, `--background transparent|<hex>`, `--crop`, `--padding <percent>`, `--square`, `--quality <1-100>`, strict validation, overwrite protection. SHA-256 bit-for-bit parity verified against `origin/main` across 3 fixtures (`produk1.jpg`, `rambut1.jpg`, `hewan1.jpg`) x 2 tiers (`quality`, `fast`).
+- **Desktop App (`crates/app`)**: Advanced export controls (format, background + White/Black chips, crop/padding/square, JPEG quality slider / honest WebP lossless note), persisted in `settings.json`, wired into `Save`, `Save all`, and batch `output_folder`, with EN/ID i18n parity. Raw transparent cutout kept in preview cache so export changes do not require re-running inference.
+- **Benchmarks & Review Sheet**: `bench/out/export/index.html` generated (gitignored). Normal fixture (`produk1`) and 24 MP Fast show ~0 MB peak RAM overhead from export options. 24 MP Balanced failed during ONNX inference (`bad allocation`) due to host free virtual commit (~2.05 GB available at test time), not export.
+
+## Previous Session Summary (2026-12-17 — hygiene-v1.2.1)
 - **Docs & provenance sync**: Updated `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` to match published `v1.2.0` (removed stale `v0.1.0` installer names/sizes, sourced comparison table claims with 2026-12-17 verification date, documented RAW embedded preview resolution limit, 1 unsupported DNG, default-off `gpu` feature, hidden `Maximum` tier, and local-only HEIC/RAW fixture provenance + CI skip behavior).
-- **Dependabot & Vite 8.4.1 throwaway test**: Audited all 5 open PRs (#11–#15). PR #14 (`serde_json 1.0.154 -> 1.0.157`) is the only PR green on all 3 CI jobs and unblocks `License and Security Audit` for the remaining PRs. Tested `vite 8.3.8 -> 8.4.1` on a throwaway branch: `npm test` (12/12), `npm run check` (0/0), and `npm run build` all passed; throwaway branch deleted. Noted `.github/dependabot.yml` currently lacks `groups` and `ignore` rules.
-- **Release CI guard audit**: `.github/workflows/release.yml` blocks missing, running, and partially failed CI runs, but uses `[.workflow_runs[] | select(.conclusion=="success")] | length >= 1` which could allow a stale historical green run to mask a newer failed run on the same SHA. Fix proposed in report (not yet applied).
-- **GitHub state**: 4 published releases (`v1.2.0`, `v1.0.0`, `v0.1.0-rc1`, `models-v1`), 5 open PRs (#11–#15), 10 closed PRs (#10 merged; #1–#9 Dependabot closed unmerged), 0 issues, Discussions disabled (`has_discussions: false`).
-- **Windows signing research**: Documented SignPath Foundation, paid OV/EV certs, and Azure Artifact Signing (formerly Trusted Signing) from primary sources (2026-12-17).
+- **Dependabot, CI guard, & signing audit**: Audited open PRs (#11–#15; PR #14 `serde_json 1.0.157` fixes 3 RustSec advisories), release workflow CI guard (`P-036`), and Windows code signing options. No `v1.2.1` release cut from hygiene alone (`D-040`).
 
 ## Done
 - **v1.0.0 Officially Released** (2026-11-26, tag `3bafc9d`):

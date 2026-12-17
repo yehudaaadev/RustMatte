@@ -4,6 +4,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use rustmatte_core::{format_output_filename, ExportFormat};
+
 /// Maximum recommended image count before emitting a batch volume warning.
 pub const BATCH_WARNING_LIMIT: usize = 1000;
 
@@ -49,6 +51,7 @@ pub fn discover_batch_jobs(
     input_dir: &Path,
     output_dir: &Path,
     recursive: bool,
+    format: ExportFormat,
 ) -> Result<(Vec<BatchJob>, Vec<String>), String> {
     let mut warnings = Vec::new();
     let mut raw_files = Vec::new();
@@ -79,7 +82,7 @@ pub fn discover_batch_jobs(
 
     raw_files.sort_by(|a, b| a.0.cmp(&b.0));
 
-    let jobs = resolve_output_paths(&raw_files, output_dir);
+    let jobs = resolve_output_paths(&raw_files, output_dir, format);
     Ok((jobs, warnings))
 }
 
@@ -155,7 +158,11 @@ fn collect_files_recursive(
     Ok(())
 }
 
-fn resolve_output_paths(raw_files: &[(PathBuf, PathBuf)], output_dir: &Path) -> Vec<BatchJob> {
+fn resolve_output_paths(
+    raw_files: &[(PathBuf, PathBuf)],
+    output_dir: &Path,
+    format: ExportFormat,
+) -> Vec<BatchJob> {
     // Map of (relative_parent, stem) -> count of files sharing the same stem
     let mut stem_counts: HashMap<(PathBuf, String), usize> = HashMap::new();
 
@@ -177,22 +184,14 @@ fn resolve_output_paths(raw_files: &[(PathBuf, PathBuf)], output_dir: &Path) -> 
             .file_stem()
             .and_then(|s| s.to_str())
             .unwrap_or("output");
-        let ext = rel_path
-            .extension()
-            .and_then(|s| s.to_str())
-            .unwrap_or("")
-            .to_ascii_lowercase();
+        let ext = rel_path.extension().and_then(|s| s.to_str()).unwrap_or("");
 
         let count = stem_counts
             .get(&(rel_parent.clone(), stem.to_string()))
             .copied()
             .unwrap_or(1);
 
-        let final_filename = if count > 1 && !ext.is_empty() {
-            format!("{stem}_{ext}.png")
-        } else {
-            format!("{stem}.png")
-        };
+        let final_filename = format_output_filename(stem, ext, count > 1, format);
 
         let output_path = output_dir.join(&rel_parent).join(final_filename);
         let display_name = rel_path.to_string_lossy().replace('\\', "/");
@@ -237,12 +236,24 @@ mod tests {
             (PathBuf::from("solo.webp"), PathBuf::from("/in/solo.webp")),
         ];
         let out_dir = Path::new("/out");
-        let jobs = resolve_output_paths(&raw, out_dir);
+        let jobs = resolve_output_paths(&raw, out_dir, ExportFormat::Png);
 
         assert_eq!(jobs.len(), 3);
         assert_eq!(jobs[0].output_path, PathBuf::from("/out/photo_jpg.png"));
         assert_eq!(jobs[1].output_path, PathBuf::from("/out/photo_png.png"));
         assert_eq!(jobs[2].output_path, PathBuf::from("/out/solo.png"));
+
+        let jpg_jobs = resolve_output_paths(&raw, out_dir, ExportFormat::Jpeg);
+        assert_eq!(jpg_jobs[0].output_path, PathBuf::from("/out/photo_jpg.jpg"));
+        assert_eq!(jpg_jobs[1].output_path, PathBuf::from("/out/photo_png.jpg"));
+        assert_eq!(jpg_jobs[2].output_path, PathBuf::from("/out/solo.jpg"));
+
+        let webp_jobs = resolve_output_paths(&raw, out_dir, ExportFormat::WebP);
+        assert_eq!(
+            webp_jobs[0].output_path,
+            PathBuf::from("/out/photo_jpg.webp")
+        );
+        assert_eq!(webp_jobs[2].output_path, PathBuf::from("/out/solo.webp"));
     }
 
     #[test]
@@ -273,14 +284,16 @@ mod tests {
         let out_dir = temp_root.join("output");
 
         // Non-recursive: discovers top-level images only
-        let (jobs_flat, warnings_flat) = discover_batch_jobs(&temp_root, &out_dir, false).unwrap();
+        let (jobs_flat, warnings_flat) =
+            discover_batch_jobs(&temp_root, &out_dir, false, ExportFormat::Png).unwrap();
         assert!(warnings_flat.is_empty());
         assert_eq!(jobs_flat.len(), 2);
         assert_eq!(jobs_flat[0].output_path, out_dir.join("image1.png"));
         assert_eq!(jobs_flat[1].output_path, out_dir.join("image2.png"));
 
         // Recursive: discovers nested images with relative hierarchy
-        let (jobs_rec, warnings_rec) = discover_batch_jobs(&temp_root, &out_dir, true).unwrap();
+        let (jobs_rec, warnings_rec) =
+            discover_batch_jobs(&temp_root, &out_dir, true, ExportFormat::Png).unwrap();
         assert!(warnings_rec.is_empty());
         assert_eq!(jobs_rec.len(), 3);
         assert_eq!(jobs_rec[0].output_path, out_dir.join("image1.png"));

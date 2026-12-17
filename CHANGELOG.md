@@ -7,11 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Export Options (Core, CLI, Desktop App)**:
+  - Output formats: PNG (lossless, default), JPEG (lossy with `--quality 1..100`, default `90`, requires solid background), and lossless WebP (VP8L via pure-Rust `image 0.25.10` / `image-webp 0.2.4`; zero new dependencies).
+  - Solid background compositing using straight-alpha Porter-Duff Source-Over on defringed RGBA colors (`crates/core/src/export.rs`), cropping before compositing/encoding to avoid full-size extra copies.
+  - Subject-bounds cropping (`--crop`), percentage padding of the subject's longer side (`--padding 0..100`, clamped to canvas), and optional square canvas extension (`--square`) with friendly error on empty cutouts (no pixels above alpha threshold `16`).
+  - Format-aware deterministic batch collision naming (`<stem>_<ext>.<newext>`) and input overwrite protection covering `photo.jpg` -> `photo.jpg` in CLI and Desktop App.
+  - EXIF (after applying orientation on decode) and ICC profiles are stripped from exported outputs by default.
+  - Desktop App Advanced options panel: format selector, background mode with White/Black quick chips, crop/padding/square controls, JPEG quality slider (and honest lossless-only WebP note), persisted in `settings.json`, with full EN/ID localization and parity tests.
+
 ### Documentation
 - Synced `README.md`, `CHANGELOG.md`, `MODELS.md`, `docs/ROADMAP.md`, `docs/RELEASING.md`, and `tests/fixtures/PROVENANCE.md` with the published `v1.2.0` release.
 - Clarified that real-file HEIC/RAW decode tests (`crates/core/tests/fixture_decode_tests.rs`) run locally against gitignored fixtures in `tests/fixtures/local-only/` and skip gracefully in CI.
 - Re-verified comparison table claims against primary upstream sources (2026-12-17) and documented local-only HEIC/RAW fixture URLs, checksums, and licenses in `tests/fixtures/PROVENANCE.md`.
-- Updated `PROJECT_STATE.md`, `docs/TASKS.md`, `docs/DECISIONS.md` (`D-040`), and `docs/PITFALLS.md` (`P-035`, `P-036`) after completing the `v1.2.x` hygiene audit.
+- Updated `PROJECT_STATE.md`, `docs/TASKS.md`, `docs/DECISIONS.md` (`D-040`, `D-041`), and `docs/PITFALLS.md` (`P-035`–`P-037`).
 
 ## [1.2.0] - 2026-12-04
 

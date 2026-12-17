@@ -19,6 +19,11 @@ pub struct AppSettings {
     pub max_side: Option<u32>,
     pub background_mode: String,
     pub background_hex: String,
+    pub export_format: String,
+    pub export_crop: bool,
+    pub export_padding_percent: u8,
+    pub export_square: bool,
+    pub export_jpeg_quality: u8,
     pub never_use_network: bool,
     pub wizard_completed: bool,
     pub wizard_version: u32,
@@ -36,6 +41,11 @@ impl Default for AppSettings {
             max_side: None,
             background_mode: "transparent".to_string(),
             background_hex: "#ffffff".to_string(),
+            export_format: "png".to_string(),
+            export_crop: false,
+            export_padding_percent: 0,
+            export_square: false,
+            export_jpeg_quality: rustmatte_core::DEFAULT_JPEG_QUALITY,
             never_use_network: false,
             wizard_completed: false,
             wizard_version: 0,
@@ -87,6 +97,18 @@ impl AppSettings {
         }
         if !is_valid_hex_color(&self.background_hex) {
             self.background_hex = "#ffffff".to_string();
+        }
+        if !matches!(self.export_format.as_str(), "png" | "jpeg" | "webp") {
+            self.export_format = "png".to_string();
+        }
+        if self.export_format == "jpeg" && self.background_mode == "transparent" {
+            self.background_mode = "solid".to_string();
+        }
+        if self.export_padding_percent > 100 {
+            self.export_padding_percent = 100;
+        }
+        if self.export_jpeg_quality == 0 || self.export_jpeg_quality > 100 {
+            self.export_jpeg_quality = rustmatte_core::DEFAULT_JPEG_QUALITY;
         }
         if !self.wizard_completed {
             self.wizard_version = 0;
@@ -201,6 +223,11 @@ mod tests {
             max_side: Some(1024),
             background_mode: "solid".to_string(),
             background_hex: "#1234ab".to_string(),
+            export_format: "jpeg".to_string(),
+            export_crop: true,
+            export_padding_percent: 10,
+            export_square: true,
+            export_jpeg_quality: 85,
             never_use_network: true,
             wizard_completed: true,
             wizard_version: CURRENT_WIZARD_VERSION,

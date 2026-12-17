@@ -176,6 +176,28 @@ pub enum CoreError {
     #[error("Tensor extraction failed: {0}")]
     TensorExtraction(String),
 
+    /// Invalid or incompatible export option combination.
+    #[error("Invalid export option: {0}")]
+    InvalidExportOption(String),
+
+    /// Cropping was requested, but no foreground pixels exceeded the alpha threshold.
+    #[error(
+        "No foreground subject found above alpha threshold {alpha_threshold}; cannot crop an empty cutout."
+    )]
+    EmptySubject {
+        /// Alpha threshold used when scanning for foreground pixels.
+        alpha_threshold: u8,
+    },
+
+    /// Failed to encode the output image in the requested format.
+    #[error("Failed to encode output {format} image: {reason}")]
+    ImageEncode {
+        /// Target format label (e.g. PNG, JPEG, WebP).
+        format: &'static str,
+        /// Underlying encoder error message.
+        reason: String,
+    },
+
     /// Standard I/O error.
     #[error("I/O error: {0}")]
     Io(#[from] std::io::Error),
